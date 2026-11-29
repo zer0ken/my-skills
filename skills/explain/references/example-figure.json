@@ -1,0 +1,76 @@
+{
+  "question": "Where does a finding go between the item session and the posted review?",
+  "canvas": {"width": 1200, "height": 640},
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "term",
+      "label": "리뷰 요청",
+      "contract": "GitHub review_requested event; once per round",
+      "x": 60,
+      "y": 40,
+      "w": 160,
+      "h": 56
+    },
+    {
+      "id": "items",
+      "kind": "process",
+      "label": "항목별 pi 세션",
+      "contract": "one pi process per checklist item; writes items/<item>.json; proposes findings",
+      "x": 300,
+      "y": 30,
+      "w": 220,
+      "h": 76
+    },
+    {
+      "id": "gate",
+      "kind": "verify",
+      "label": "gate · 독립 판정",
+      "contract": "fresh session per finding; writes verdicts/<r-id>.json; CONFIRMED, PLAUSIBLE, or REJECTED",
+      "x": 600,
+      "y": 26,
+      "w": 240,
+      "h": 84
+    },
+    {
+      "id": "decision",
+      "kind": "decision",
+      "label": "새 CONFIRMED 0?",
+      "contract": "round counter; up to 2 verification rounds",
+      "x": 900,
+      "y": 40,
+      "w": 200,
+      "h": 60
+    },
+    {
+      "id": "consolidate",
+      "kind": "process",
+      "label": "consolidate · 조립",
+      "contract": "merges findings by root cause; assigns R-IDs; writes review.json; once per round",
+      "x": 600,
+      "y": 300,
+      "w": 240,
+      "h": 76
+    },
+    {
+      "id": "review",
+      "kind": "io",
+      "label": "review.md",
+      "contract": "rendered body; read by publish",
+      "x": 300,
+      "y": 310,
+      "w": 180,
+      "h": 56
+    }
+  ],
+  "edges": [
+    {"from": "start", "to": "items", "kind": "flow", "label": ""},
+    {"from": "items", "to": "gate", "kind": "flow", "label": ""},
+    {"from": "gate", "to": "decision", "kind": "flow", "label": ""},
+    {"from": "decision", "to": "consolidate", "kind": "flow", "label": "예"},
+    {"from": "consolidate", "to": "review", "kind": "flow", "label": ""}
+  ],
+  "loops": [
+    {"kind": "rework", "path": ["decision", "gate", "decision"], "label": "재검증 라운드"}
+  ]
+}

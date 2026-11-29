@@ -1,0 +1,114 @@
+[
+  {
+    "id": "data.unique-ids",
+    "check": "auto:data.unique-ids",
+    "severity": "block",
+    "description": "Node ids and edge triples are unique.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.node-fields",
+    "check": "auto:data.node-fields",
+    "severity": "block",
+    "description": "Every node has id, a valid kind, a label, a contract, and a positive box.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.edge-endpoints",
+    "check": "auto:data.edge-endpoints",
+    "severity": "block",
+    "description": "Every edge and loop references existing node ids.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.edge-kinds",
+    "check": "auto:data.edge-kinds",
+    "severity": "block",
+    "description": "Edge kinds are known and at most one return edge exists.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.bounds",
+    "check": "auto:data.bounds",
+    "severity": "warn",
+    "description": "Node boxes lie inside the canvas.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.branch-labels",
+    "check": "auto:data.branch-labels",
+    "severity": "block",
+    "description": "Every outgoing edge of a decision node carries a label.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.flat-frame",
+    "check": "auto:data.flat-frame",
+    "severity": "block",
+    "description": "No title or note node and no title field inside the figure data.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.loop-kinds",
+    "check": "auto:data.loop-kinds",
+    "severity": "block",
+    "description": "Loop kinds are known and each loop path has at least two nodes.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "render.png-width",
+    "check": "auto:render.png-width",
+    "severity": "block",
+    "description": "The delivered PNG exists and is at least the minimum width.",
+    "evidence": "check-figure.py --png output"
+  },
+  {
+    "id": "render.data-binding",
+    "check": "auto:render.data-binding",
+    "severity": "block",
+    "description": "Every node id appears as data-node or id=node-<id> in the SVG.",
+    "evidence": "check-figure.py --svg output"
+  },
+  {
+    "id": "render.overlap",
+    "check": "manual:render.overlap",
+    "severity": "block",
+    "description": "Read the PNG at the delivery width; no overlap, clipping, or unreadable label.",
+    "evidence": "state the inspected width and what you saw"
+  },
+  {
+    "id": "content.actual-values",
+    "check": "manual:content.actual-values",
+    "severity": "block",
+    "description": "Every value, path, and count in the figure comes from the repository, a log, or command output.",
+    "evidence": "name the file, log line, or command per non-trivial value"
+  },
+  {
+    "id": "content.contracts",
+    "check": "manual:content.contracts",
+    "severity": "block",
+    "description": "Each node states what runs it, what it writes, which judgment it makes, and how often it runs.",
+    "evidence": "state which nodes intentionally omit a field and why"
+  },
+  {
+    "id": "prose.figure-first",
+    "check": "manual:prose.figure-first",
+    "severity": "warn",
+    "description": "The figure is presented before the prose and the prose refers to numbered elements.",
+    "evidence": "quote the first sentence after the figure"
+  },
+  {
+    "id": "theme.tokens",
+    "check": "manual:theme.tokens",
+    "severity": "warn",
+    "description": "Light theme tokens, IBM Plex Sans KR, and keep-all for Korean text.",
+    "evidence": "name the tokens used or the exception"
+  },
+  {
+    "id": "interaction.node-select",
+    "check": "manual:interaction.node-select",
+    "severity": "block",
+    "description": "Selecting a node opens its contract and dims unrelated edges; branch filters exist when there are branches.",
+    "evidence": "describe the interaction you exercised, or that the surface cannot host it"
+  }
+]
