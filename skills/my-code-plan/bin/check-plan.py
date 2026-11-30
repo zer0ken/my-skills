@@ -70,7 +70,7 @@ PRECEDENT_DONT = (
     "Do not satisfy it by deleting the word precedent from the node, writing a commit id you did not read, or calling"
     " a defect of existing code a limitation; read the introducing record, check it, and write the verdict it supports."
 )
-PRECEDENT_WORDS = re.compile(r"선례|관행|관례|precedent|convention|existing practice", re.IGNORECASE)
+PRECEDENT_WORDS = re.compile(r"선례|관행|관례|\bprecedents?\b|\bconventions?\b|existing practice", re.IGNORECASE)
 PRECEDENT_VERDICTS = ("성립", "근거 아님", "결함")
 WEB_URL = re.compile(r"https?://(?!localhost|127\.|0\.0\.0\.0)[^\s|`)>]+")
 SOLUTION = re.compile(r"S\d+:\s*(.*)")
