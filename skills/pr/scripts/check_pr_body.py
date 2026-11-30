@@ -3,7 +3,8 @@
 
 The body is, in order: the change visual, one Markdown image line `![alt](target)` and a blank line, whose target
 is either a local image file to be uploaded with `gh pr create --attach` or the https URL it was uploaded to;
-at most two issue reference lines (`Closes #N` first, then `Refs #N`) and a blank line,
+at most two issue reference lines (`Closes #N` first, then `Refs #N`; an issue in another repository is
+`owner/repo#N`) and a blank line,
 a summary of `-` bullets (sub-bullets indented two spaces) of at most 10 lines with no heading, bold or
 checkbox, and then only `<details>` sections, each opening with `<summary><h3>name</h3></summary>` and
 written in HTML with no Markdown syntax, and two consecutive sections separated by exactly one blank line
@@ -28,7 +29,11 @@ SUMMARY_MAX_LINES = 10
 VISUAL = re.compile(r"^!\[([^\]]+)\]\((\S+)\)$")
 # Image types `gh --attach` uploads and GitHub renders inline (docs.github.com, Attaching files).
 VISUAL_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
-REFERENCE = re.compile(r"^(Closes #\d+(\. Closes #\d+)*\.?|Refs #\d+(, #\d+)*\.?)$")
+# An issue in this repository (`#N`) or in another one (`owner/repo#N`), as GitHub links it (docs.github.com,
+# Linking a pull request to an issue: "KEYWORD OWNER/REPOSITORY#ISSUE-NUMBER"). Owner names hold letters, digits
+# and hyphens; repository names add `.` and `_`.
+ISSUE = r"([A-Za-z0-9-]+/[A-Za-z0-9._-]+)?#\d+"
+REFERENCE = re.compile(rf"^(Closes {ISSUE}(\. Closes {ISSUE})*\.?|Refs {ISSUE}(, {ISSUE})*\.?)$")
 BULLET = re.compile(r"^(  )?- \S")
 # The gap between two `<details>` sections: one blank line. The `<h3>` summaries already mark the sections.
 SEPARATOR = [""]

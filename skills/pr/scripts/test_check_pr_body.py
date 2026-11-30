@@ -49,6 +49,19 @@ class CheckPrBodyTests(unittest.TestCase):
     def test_refs_before_closes_is_refused(self) -> None:
         self.assertEqual(rules(GOOD[:2] + [GOOD[3], GOOD[2]] + GOOD[4:]), ["REFERENCE"])
 
+    def test_cross_repository_references_pass(self) -> None:
+        # An issue in another repository has no `#N` of its own in the PR's repository (GitHub: OWNER/REPOSITORY#N).
+        body = GOOD[:2] + ["Closes octo-org/octo-repo#100. Closes #12.",
+                           "Refs octo-org/octo-repo#100, #1111, octo/my.repo_x#3."] + GOOD[4:]
+        self.assertEqual(check(body), [])
+        # The line reported on 2026-11-30: a lone Refs to another repository, without a period.
+        self.assertEqual(check(GOOD[:2] + ["Refs octo-org/octo-repo#55"] + GOOD[4:]), [])
+
+    def test_malformed_repository_reference_is_refused(self) -> None:
+        for line in ["Refs octo-repo#55.", "Refs octo-org/octo repo#55.", "Closes owner/repo#."]:
+            with self.subTest(line=line):
+                self.assertIn("SUMMARY", rules(GOOD[:2] + [line] + GOOD[4:]))
+
     def test_section_needs_h3_summary(self) -> None:
         body = GOOD[:9] + ["<summary>배경</summary>"] + GOOD[10:]
         self.assertEqual(rules(body), ["DETAILS"])

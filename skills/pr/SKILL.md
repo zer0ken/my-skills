@@ -3,7 +3,7 @@ name: pr
 description: "Open a PR, take it through the CI gate, and finish it through merging. Write the title as `<type>(#<issue>): ` followed by a noun phrase, and write the body as a change visual at the very top (one image drawing as-is and to-be on the same real input with the PR's observable result, for code hygiene, behaviour, and performance changes alike), then an issue reference line, then a short `-` bullet summary of about three bullets (10 lines or fewer including sub-bullets), with the detailed explanation placed at the bottom of the body; the image itself is drawn with the pr-visual skill. Always apply the sucks skill to Korean prose. Use when the user calls /pr or instructs to open a PR (PR 을 올리라고 지시할 때), when merging or finishing a PR (PR 을 병합하거나 마무리할 때), when stacking PRs with the GitHub stacked PR feature (PR 을 스택하라고 지시할 때), and when CI fails on code that was just pushed or merged (방금 push 하거나 병합한 코드의 CI 가 실패했을 때)."
 metadata:
   author: hrlee
-  version: "1.38.0"
+  version: "1.38.1"
   domain: workflow
   triggers: PR, pull request, PR 스택, stacked PR, gh stack, PR 올려, PR 생성, gh pr create, PR 병합, CI 실패
   role: guardian
@@ -163,6 +163,8 @@ If you found an issue, put the reference line right below the change visual, lea
 Link the core issue this PR was made to resolve with `Closes`. If every issue to link is `Refs`, check again whether the core issue was left out. If the core problem was resolved, use `Closes` even if side items remain, and write the remaining items in the remaining work of the details.
 
 The reference lines are at most two. Write `Closes` on the first line and `Refs` on the next, and omit the line for a keyword that does not apply. For `Refs`, write the keyword only once and join the numbers with commas. For `Closes`, GitHub closes only the one number right after the keyword, so repeat the keyword for each issue and join them with periods.
+
+An issue in another repository is written `owner/repo#N`, never `#N`: `#N` names issue N of the PR's own repository, a different issue. `Closes` closes it ("Issue in a different repository | KEYWORD OWNER/REPOSITORY#ISSUE-NUMBER | `Fixes octo-org/octo-repo#100`", https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue), and on a `Refs` line, which is not a GitHub keyword, the same form still links to it ("`Username/Repository#` and issue or pull request number | jlord/sheetsee.js#26", https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/autolinked-references-and-urls). The two forms mix on one line, as in `Refs octo-org/octo-repo#100, #1111.`.
 
 ## Summary
 
