@@ -3,7 +3,7 @@ name: response-rv
 description: "Respond to findings on your work in five ordered stages (understand, root cause, decide, act, reply), leaving a completion record per stage so the work survives compaction and can be shown at once when asked whether it was done properly. Use when a review (a person's, or an rv, srv, or prv result), a review comment, a gate verdict, or a user's criticism of a delivered artifact points out something wrong in your work and asks for a change (리뷰·코멘트·게이트·사용자 지적에 대응할 때), and when asked whether a response round was done properly (지적 대응을 똑바로 했냐고 물을 때)."
 metadata:
   author: hrlee
-  version: "0.6.0"
+  version: "0.7.0"
   domain: workflow
   triggers: 리뷰 대응, 지적 대응, 리뷰 회신, review response, 근본 원인, 스펙 수정
   dependencies:
@@ -55,6 +55,8 @@ For each finding, decide 수용, 부분 수용, 기각, 질문, or 범위 밖, w
 
 Before choosing how to fix, ask of each accepted finding whether the code or artifact it points at needs to exist at all, as the instructions' rule on solving a problem by removal before addition requires, and write the answer: the requirement, contract, or caller that depends on it with the path or record that shows it, or that nothing does. When nothing does, the fix is to delete it and what exists only to support it. A fix that adds code, a guard, a check, a branch, an option, a test, or a rule is chosen only after removal or simplification is shown not to solve the root cause, and the record says why. The user's words (2026-11-17), as a general instruction on handling findings: "지적을 받으면, 지적을 받은 코드가 정말 꼭 필요한 것인지 확인해. 없애버리면 지적받을 일도 없어." and "모든 것을 추가해서 해결하려고 하지마".
 
+Existing code is what a decision checks, not its grounds. When a decision or its fix rests on existing code (it follows a precedent or a convention, takes a mechanism, a failure handling, a default, or a fallback from neighbouring code, reuses an existing client, model, config key, or function for another purpose, or leaves a limitation that comes from existing code's behaviour), read the commit, PR, and issue that introduced that code and check their reason against the present contract and callers, and write one line in the decide record's `## 선례` section in the form of `## Precedents` in `~/.agents/skills/my-code-plan/SKILL.md`: `P<n>: <existing code> | <introducing record read> | <present contract and callers checked> | <성립, 근거 아님, or 결함 with its follow-up issue draft>`. Existing code found wrong is a defect with a follow-up issue draft, not a limitation to describe in the reply or the PR body. The case (2026-11-30, atlas-overview#55): a round redesigned a regex judgment as a model Yes/No call "following the precedent" `policy.py` without reading the PR that introduced it, copied `_is_harmful`'s fail-open handling, and described `_build_system_meta`'s one empty list for a failed lookup and for no allowed agent as a limitation in the PR body; the user asked "내가 '기존 코드를 뭐라고 생각하라고' 했지?".
+
 Then place each fix:
 
 1. Within the promise of the issue and PR: decide the change.
@@ -62,7 +64,7 @@ Then place each fix:
 3. A public contract change (REST and MCP responses, DB schema, config keys) or a structural change: ask the user, or, inside a procedure that owns redesign, go back to its design stage.
 4. A procedural error whose cause lies in my-harness or my-workflow: hand it to a modification session as the `harness` skill describes; one that lies in the project's rules: propose the rule change within that repository's procedure.
 
-Completion check: every finding has a decision with grounds, every 범위 밖 decision names the open issue or the base evidence and the issue draft when one is needed, every accepted finding records whether the thing it points at needs to exist, every fix that adds something records why removal does not solve it, every accepted root cause has its fix region in the layer stage 2 named and its propagation, every 명세 cause has a specification change, every same-cause place has a disposition, and every fix is placed by the list above.
+Completion check: every finding has a decision with grounds, every 범위 밖 decision names the open issue or the base evidence and the issue draft when one is needed, every accepted finding records whether the thing it points at needs to exist, every fix that adds something records why removal does not solve it, every decision that rests on existing code has its `P<n>` line with the introducing record read and the present callers checked, every accepted root cause has its fix region in the layer stage 2 named and its propagation, every 명세 cause has a specification change, every same-cause place has a disposition, and every fix is placed by the list above.
 
 ### 4. Act (대응 실행)
 

@@ -9,7 +9,9 @@ either a table with the columns node, problem, candidates, chosen, grounds or th
 one line `none: <reason>`, and under `## Known solutions` the survey the plan rests on:
 a `문제 유형:` line and `S<n>: <solution> | <source read> | <support in the target>` lines
 with at least one web URL among the sources, or, inside a my-workflow run, the one line
-`run: <analyze record path>` (see ../SKILL.md). The check enforces the structure of
+`run: <analyze record path>` (see ../SKILL.md). Once a plan-tree row or the survey names a precedent or a
+convention, `## Precedents` holds one `P<n>: <existing code> | <introducing record read> | <present contract
+and callers checked> | <verdict>` line per precedent, and each such row cites its `P<n>`. The check enforces the structure of
 top-down refinement: every node descends exactly one depth from its parents, a
 depth is settled before the next is written, every branch ends in a leaf that names
 a real code change, and every computation the plan records was chosen from at least
@@ -57,6 +59,19 @@ SURVEY_DONT = (
     " solution line with no search behind it; search now, read the pages, and write what they say. Inside a"
     " my-workflow run, point `run:` at the analyze record instead of surveying twice."
 )
+PRECEDENT_WHY = (
+    "Existing code and conventions are what a plan checks, not its grounds: that the code is a certain way is not"
+    " grounds that it should be, so a precedent counts only after the commit, PR, or issue that introduced it is read"
+    " and its reason checked against the present contract and callers. On 2026-11-30 (atlas-overview#55) a response"
+    " round planned \"Model yes/no classifier (policy.py precedent, issue #278)\" without reading the PR that brought it"
+    " and copied its fail-open handling; the user asked \"내가 '기존 코드를 뭐라고 생각하라고' 했지?\"."
+)
+PRECEDENT_DONT = (
+    "Do not satisfy it by deleting the word precedent from the node, writing a commit id you did not read, or calling"
+    " a defect of existing code a limitation; read the introducing record, check it, and write the verdict it supports."
+)
+PRECEDENT_WORDS = re.compile(r"선례|관행|관례|precedent|convention|existing practice", re.IGNORECASE)
+PRECEDENT_VERDICTS = ("성립", "근거 아님", "결함")
 WEB_URL = re.compile(r"https?://(?!localhost|127\.|0\.0\.0\.0)[^\s|`)>]+")
 SOLUTION = re.compile(r"S\d+:\s*(.*)")
 
@@ -186,6 +201,76 @@ def check_survey(text):
     return errors
 
 
+def check_precedents(text, rows):
+    """Errors of the `## Precedents` ledger. It is required once a plan-tree row or the survey names a precedent or a
+    convention; each line is `P<n>: <existing code> | <introducing record read> | <present contract and callers
+    checked> | <verdict>`, and every row naming a precedent cites the `P<n>` that checked it."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if re.fullmatch(r"##\s+Precedents\s*", line)), None)
+    survey = next((i for i, line in enumerate(lines) if re.fullmatch(r"##\s+Known solutions\s*", line)), None)
+    citing = [row for row in rows if PRECEDENT_WORDS.search(row["node"] + " " + row["check"])]
+    survey_cites = survey is not None and any(PRECEDENT_WORDS.search(line) for line in
+                                              lines[survey + 1:next((i for i in range(survey + 1, len(lines))
+                                                                     if lines[i].startswith("#")), len(lines))])
+    if start is None:
+        if citing or survey_cites:
+            where = ", ".join(row["id"] for row in citing) or "`## Known solutions`"
+            return [f"{where} names a precedent or a convention, but the file has no `## Precedents` ledger"]
+        return []
+    body = []
+    for line in lines[start + 1:]:
+        if line.startswith("#"):
+            break
+        if line.strip():
+            body.append(line.strip())
+    errors, known = [], set()
+    if body and body[0].startswith("none:"):
+        if len(body) > 1 or not body[0][len("none:"):].strip():
+            return ["`## Precedents` with `none:` holds that one line with its reason"]
+        if citing or survey_cites:
+            return ["`## Precedents` says none, but " + (", ".join(row["id"] for row in citing) or "`## Known solutions`")
+                    + " names a precedent or a convention"]
+        return []
+    for line in body:
+        match = re.fullmatch(r"(P\d+):\s*(.*)", line)
+        if not match:
+            errors.append(f"`{line}` is not a `P<n>:` line")
+            continue
+        name, fields = match[1], [field.strip() for field in match[2].split("|")]
+        known.add(name)
+        if len(fields) != 4 or not all(fields):
+            errors.append(f"{name} does not have the four fields existing code | introducing record read | present"
+                          " contract and callers checked | verdict")
+            continue
+        where, origin, check, verdict = fields
+        if not re.search(r"\S:\d+|#\d+|https?://", where):
+            errors.append(f"{name}: the existing code `{where}` has no path:line, #number, or URL")
+        none = origin.startswith("없음")
+        if not (re.search(r"\b[0-9a-f]{7,40}\b|#\d+|https?://", origin) or none and re.search(r"`[^`]+`", origin)):
+            errors.append(f"{name}: the introducing record `{origin}` names no commit, #number, or URL you read; when"
+                          " none exists write `없음` with the search command in backticks")
+        if "미확인" in check or not re.search(r"\S:\d+|https?://|`[^`]+`", check):
+            errors.append(f"{name}: the check `{check}` names no path:line, URL, or command of the present contract"
+                          " and callers")
+        kind = re.fullmatch(rf"({'|'.join(PRECEDENT_VERDICTS)}):\s*(\S.*)", verdict)
+        if not kind:
+            errors.append(f"{name}: the verdict `{verdict}` is not `성립: <why>`, `근거 아님: <grounds instead>`, or"
+                          " `결함: <follow-up issue draft path>`")
+        elif kind[1] == "성립" and none:
+            errors.append(f"{name}: 성립 without an introducing record; a precedent with no record is not grounds,"
+                          " so write `근거 아님:`")
+        elif kind[1] == "결함":
+            draft = re.search(r"~?/\S+\.md", kind[2].replace("`", ""))
+            if not draft or not os.path.isfile(os.path.expanduser(draft[0])):
+                errors.append(f"{name}: the follow-up issue draft of the 결함 verdict is not an existing file")
+    for row in citing:
+        refs = set(re.findall(r"\bP\d+\b", row["node"] + " " + row["check"]))
+        if not refs or not refs <= known:
+            errors.append(f"line {row['line']} ({row['id']}) names a precedent or a convention but cites no `P<n>`"
+                          " line of `## Precedents` that checked it")
+    return errors
+
+
 def leaf_path(code, repo):
     """(absolute path, is new) of a leaf's code cell `path`, `path::symbol`, or `new:path`."""
     code = code.strip("`")
@@ -289,7 +374,8 @@ def main():
             errors, approved = check(rows, repo)
     algorithm_errors = check_algorithms(text, {row["id"] for row in rows or []})
     survey_errors = check_survey(text)
-    if errors or algorithm_errors or survey_errors:
+    precedent_errors = check_precedents(text, rows or [])
+    if errors or algorithm_errors or survey_errors or precedent_errors:
         print(f"my-code-plan: plan {args.plan} is not ready for editing.", file=sys.stderr)
         if errors:
             print(WHY, file=sys.stderr)
@@ -306,6 +392,11 @@ def main():
             for error in survey_errors:
                 print(f"  - {error}", file=sys.stderr)
             print(SURVEY_DONT, file=sys.stderr)
+        if precedent_errors:
+            print(PRECEDENT_WHY, file=sys.stderr)
+            for error in precedent_errors:
+                print(f"  - {error}", file=sys.stderr)
+            print(PRECEDENT_DONT, file=sys.stderr)
         return 1
     for path in sorted(set(approved)):
         print(f"approved: {path}")

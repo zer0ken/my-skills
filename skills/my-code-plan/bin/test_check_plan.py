@@ -140,5 +140,38 @@ class CheckPlanTest(unittest.TestCase):
         self.assertIn("migrations/0012.sql", out)
 
 
+    # atlas-overview#55 의 응답 회차 계획(T3-response-2/code-plan.md:20)의 B1 노드: 선례를 들인 PR 을 읽지 않고 근거로 들었다.
+    PRECEDENT_ROW = "| L2 | 2 | C1 | Model yes/no classifier (policy.py precedent, issue #278) | unit test | `centre.sql` | settled |\n"
+    LEDGER = ("\n## Precedents\n\nP1: policy check by a model `proc/orchestrator/runner/orchestrator_component/policy.py:40` | #296 read |"
+              " `rg -n build_policy_filter proc/` | 근거 아님: #296 measured the policy check only; the judgment rests on S1\n")
+
+    def assert_precedent_fails(self, text, message):
+        self.assert_fails(text, message, check_plan.PRECEDENT_WHY, check_plan.PRECEDENT_DONT)
+
+    def test_run_55_precedent_node_without_ledger_fails(self):
+        self.assert_precedent_fails(TREE + self.PRECEDENT_ROW + ALGORITHMS, "L2 names a precedent or a convention, but the file has no `## Precedents` ledger")
+
+    def test_checked_precedent_cited_by_its_node_passes(self):
+        code, _, err = self.run_check(TREE + self.PRECEDENT_ROW.replace("issue #278)", "issue #278, P1)") + ALGORITHMS + self.LEDGER)
+        self.assertEqual(code, 0, err)
+
+    def test_node_that_cites_no_ledger_line_fails(self):
+        self.assert_precedent_fails(TREE + self.PRECEDENT_ROW + ALGORITHMS + self.LEDGER, "(L2) names a precedent or a convention but cites no `P<n>`")
+
+    def test_none_beside_a_citing_node_fails(self):
+        self.assert_precedent_fails(TREE + self.PRECEDENT_ROW + ALGORITHMS + "\n## Precedents\n\nnone: no existing code\n",
+                                    "`## Precedents` says none, but L2 names a precedent")
+
+    def test_holds_without_an_introducing_record_fails(self):
+        ledger = self.LEDGER.replace("#296 read", "없음 `git log -S build_policy_filter`").replace("근거 아님: #296 measured the policy check only; the judgment rests on S1", "성립: same")
+        self.assert_precedent_fails(TREE + self.PRECEDENT_ROW.replace("issue #278)", "issue #278, P1)") + ALGORITHMS + ledger,
+                                    "P1: 성립 without an introducing record")
+
+    def test_defect_without_its_draft_fails(self):
+        ledger = self.LEDGER.replace("근거 아님: #296 measured the policy check only; the judgment rests on S1", "결함: ~/notes/issue-drafts/none/missing.md")
+        self.assert_precedent_fails(TREE + self.PRECEDENT_ROW.replace("issue #278)", "issue #278, P1)") + ALGORITHMS + ledger,
+                                    "P1: the follow-up issue draft of the 결함 verdict is not an existing file")
+
+
 if __name__ == "__main__":
     unittest.main()
