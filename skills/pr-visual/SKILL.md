@@ -3,7 +3,7 @@ name: pr-visual
 description: "Draw the change visual, the one image at the top of a PR body that shows what the PR changes at a glance: a hand-positioned SVG card that draws as-is (base) and to-be (PR head) on the same real input with the PR's observable result, for code hygiene, behaviour, and performance changes alike, rendered to PNG, and drawn again from the current head whenever the head it shows is not the PR head, and with every text on the card checked by anti-slop to zero findings before it is rendered. Use whenever you make or update the image of a PR body (PR 변경 그림, PR 이미지를 만들거나 고칠 때), together with the pr skill, which posts it."
 metadata:
   author: hrlee
-  version: "1.1.0"
+  version: "1.2.0"
   domain: workflow
   triggers: PR 이미지, PR 변경 그림, change visual, as-is to-be, PR 본문 그림
 ---
@@ -11,6 +11,8 @@ metadata:
 # PR change visual
 
 Write labels in Korean with the neutral technical written-style rule (`~/.agents/skills/sucks/SKILL.md`). The general visual preferences (theme, fonts, chart and diagram rules) are in `~/.agents/skills/visuals/SKILL.md`, and how the PNG goes into the body is in `~/.agents/skills/pr/SKILL.md`, "Change visual"; read both with this skill.
+
+**No text inside the change visual may be slop: a card whose text has even one `anti-slop` finding is not rendered, not attached, and not posted, however good its drawing is.** The words drawn into the PNG are the first prose a reader of the PR sees, and no check after the render reads them, so the "Prose check" section below is a required step of every card, not a final polish. The user's words (2026-12-01), on the text inside the image: "(…) 슬롭이 아니어야된다고 강조해라".
 
 ## Requirement
 
@@ -50,9 +52,11 @@ The visual uses one card style, the `ztd-charts` light theme card: a title, a on
 
 The examples in `examples/` show the shape; a real PR draws its own real data. `pr1415` (flow: lines without facts cut before they become nodes) and `pr1437` (relation: a `refers_to` edge merges two nodes) are as-is/to-be drawings on placeholder data, each as its HTML source and PNG. `container-cleanup` (time and amount: on one time axis from the SIGKILL, each state's container lifetime bar with the 10-second observations as filled and hollow dots, the Ryuk arrow that ends the container, and a 64-cell core grid filled per state) is an SVG and PNG drawn on the real numbers of its PR; shown it beside the same PR's text-row card, the user said "이게 더 낫다" (2026-11-17). `pr1460-chart` (keyword search: p50 speedup per path) and `pr1423-chart` (thread count, main against this PR per case) are per-case result charts, each as its `ztd-charts` spec and PNG; each is the part that goes under a drawing, and neither is a change visual alone.
 
+A card is not ready to post until its text gives `[]` in the "Prose check" section below; a card that looks right but was not checked is not ready.
+
 ## Prose check
 
-Every text on the card, the title, the subtitle, the labels on the drawing, the takeaway, and the source line, goes through `anti-slop` to zero findings before the card is rendered to PNG, and again after every change to its text. The user's words (2026-12-01), about the image the pr skill puts in the PR body: "(…) 거기에 sucks / anti-slop 같은 산문 보정을 반드시 하도록 해줘.", then "sucks 말고  anti-slop만". The PR body's anti-slop check reads only the image's alt text, not the words drawn inside the PNG, so this is the only check those words get. On 2026-12-01 the examples `pr1415.html` and `container-cleanup.svg` each carried findings (`가짜`, `것`).
+**Every text on the card, the title, the subtitle, the labels on the drawing, the takeaway, and the source line, goes through `anti-slop` to zero findings before the card is rendered to PNG, and again after every change to its text.** The user's words (2026-12-01), about the image the pr skill puts in the PR body: "(…) 거기에 sucks / anti-slop 같은 산문 보정을 반드시 하도록 해줘.", then "sucks 말고  anti-slop만". The PR body's anti-slop check reads only the image's alt text, not the words drawn inside the PNG, so this is the only check those words get. On 2026-12-01 the examples `pr1415.html` and `container-cleanup.svg` each carried findings (`가짜`, `것`).
 
 Collect the text nodes of the card's HTML or SVG, skipping `<style>` and `<script>`, and feed them to the checker:
 
