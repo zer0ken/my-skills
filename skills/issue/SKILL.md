@@ -1,9 +1,9 @@
 ---
 name: issue
-description: "Post an issue. Write the title as a noun phrase that names the problem the body's `문제` item states, not its cause or solution, and write the body as one bullet line per item, each labeled with its item name like `- **문제:**`, holding only those of the problem, the cause or presumption, the goal, and the plan that are needed, with the detailed explanation placed at the bottom of the body. Before writing, investigate whether it duplicates, conflicts with, or is a parent or sub-issue of other issues and the work on them, and write the relations found. Always apply the sucks skill to Korean prose. Use when the user calls /issue or instructs to post an issue (이슈를 올리라고 지시할 때)."
+description: "Post an issue. Write the title as a noun phrase that names the problem the body's `문제` item states, which is the problem the user set in the conversation when they set one, not its cause or solution, and write the body as one bullet line per item, each labeled with its item name like `- **문제:**`, holding only those of the problem, the cause or presumption, the goal, and the plan that are needed, with the detailed explanation placed at the bottom of the body. Before writing, investigate whether it duplicates, conflicts with, or is a parent or sub-issue of other issues and the work on them, and write the relations found. Always apply the sucks skill to Korean prose. Use when the user calls /issue or instructs to post an issue (이슈를 올리라고 지시할 때)."
 metadata:
   author: hrlee
-  version: "1.13.1"
+  version: "1.14.0"
   domain: workflow
   triggers: 이슈, issue, 이슈 올려, 이슈 생성, gh issue create
   role: guardian
@@ -71,7 +71,7 @@ Write in the order of title, body, and details, and finish with the pre-posting 
 
 ## Title
 
-The title is the name of the problem that the body's `문제` item states: the observed phenomenon, or the requirement for a request. It is not the cause and not the solution; those are the `원인` or `추정` and the `계획` items. So write the `문제` line first and derive the title from it: turn that line into a noun phrase, keeping what it says. A title that joins the symptom and the cause into one phrase, or that names only the cause or the fix, names something other than the problem, and a collaborator who meets the symptom cannot find the issue by it.
+The title is the name of the problem that the body's `문제` item states: the observed phenomenon, or the requirement for a request, and, when the user set the problem in the conversation, that problem, as the section on issues written on the user's behalf says. It is not the cause and not the solution; those are the `원인` or `추정` and the `계획` items. So write the `문제` line first and derive the title from it: turn that line into a noun phrase, keeping what it says. A title that joins the symptom and the cause into one phrase, or that names only the cause or the fix, names something other than the problem, and a collaborator who meets the symptom cannot find the issue by it.
 
 When the title must change, after the user's or a reviewer's criticism or an anti-slop finding, start again from the `문제` line, not from the previous title: reread that line, check it still states the problem, and derive the title from it again. Rewording the previous title, or swapping only the word a checker flagged, keeps the wrong focus.
 
@@ -115,7 +115,7 @@ If you reference another issue or PR (`Refs #12`, the relations the relation inv
 
 | Item | What to write | When to use |
 | --- | --- | --- |
-| 문제 (problem) | The observed phenomenon | Always |
+| 문제 (problem) | The observed phenomenon; when the user set the problem in the conversation, the phenomenon the user pointed at, in the user's terms | Always |
 | 원인 (cause) | The confirmed cause | When the cause has been confirmed |
 | 추정 (presumption) | A candidate cause | When the cause has not been confirmed. Do not use it when a cause is written |
 | 목표 (goal) | The state to achieve by resolving the issue | When it is not self-evident from the problem sentence |
@@ -145,7 +145,11 @@ End each item of the body in one line. Put everything that does not fit in one l
 
 ## Issues written on the user's behalf
 
-When the user entrusts the writing of an issue, write in the body only the requirements the user stated or decided (the problem, goal, scope, conditions). Design such as tool choice, implementation location, kind of test, scoring metric, and execution procedure is the assignee's to decide, so do not write it, and write the `계획` item only when the user decided the method. If the user stated a general principle, do not narrow it down to a concrete case you happen to know. Do not delete what was investigated on the way to the issue (tools, evidence, the relevant points of the current code); put it in a `참고` section at the bottom of the body so the assignee can choose.
+When the user entrusts the writing of an issue, write in the body only the requirements the user stated or decided (the problem, goal, scope, conditions). Design such as tool choice, implementation location, kind of test, scoring metric, and execution procedure is the assignee's to decide, so do not write it, and write the `계획` item only when the user decided the method. If the user stated a general principle, do not narrow it down to a concrete case you happen to know. Do not delete what was investigated on the way to the issue about its problem (tools, evidence, the relevant points of the current code); put it in a `참고` section at the bottom of the body so the assignee can choose.
+
+The problem the user stated is not only the sentence that asks for the issue. Before writing the `문제` line, read the conversation that led to the request and find where the user set the problem: the words of the request itself (such as "정상화"), the user's corrections of your earlier conclusions, questions that ask for a definition or a principle and the answer the conversation reached from them, and principles the user stated. The `문제` line, and the title derived from it, state that problem in the user's terms, and the `목표` states the state the user asked for. Your own investigation path, the symptom you met first and the code-level cause you traced, is evidence for that problem and goes in the details under it; it does not replace the user's problem in the `문제` line, and a `원인` line holds only a cause of that problem. When nothing the user said sets the problem, the `문제` is the observed phenomenon as the body section says. A finding about another problem, such as another defect, a mismatch between a document and the code, or an open contract question met on the way, does not go into the body, `참고` included, because it blurs what the issue asks for; report it to the user as a candidate for a separate issue.
+
+The case (2026-12-01, enterprise-memory #1822). Asked `엔드투엔드 테스트가 origin main에서 실패하는지 보고 원인 분석해`, a session reported a cause twice and was corrected (`제대로 파악해라`), until the user asked `E2e 테스트라는 용어의 정의가 뭐냐고` and the session's answer concluded that the tests check internal task composition rather than what a user observes through the interface. The user then said `E2e테스트 정상화 이슈 만들어`. The session titled the issue `main post-merge 의 tests/e2e 시험 8건 실패`, wrote the CI symptom it had met first as the `문제` and #1776's internal change as the `원인`, and added a product-behaviour probe, an open resume contract, and a `docs/API.md` mismatch to the details and `참고`. The user: `초점이 흐릿하다. 이슈 다시 적어래.` and `내가 말한게 우습냐?`. The rewrite, titled `내부 구현을 검사하는 tests/e2e 시험`, stated the problem the conversation had set (the tests check internal task composition, a storage API, and core functions instead of requesting through the user's interface, so #1776's internal change failed 8 of them), kept the failures as its evidence, and dropped the side findings; the user then said `앞으로 이렇게 안하도록 고쳐.`
 
 ## Issues for anti-slop malfunctions
 
@@ -157,15 +161,16 @@ When the user decides a design or scope, do not leave the decision only in the c
 
 ## Pre-posting check
 
-Read only the title and body and check the following. If any one is off, write it again.
+Read only the title and body and check the following; item 4 also reads the conversation that led to the request. If any one is off, write it again.
 
 1. The last word of the title is a noun, the title names the problem the `문제` item states (not its cause or solution), and it is distinct from other issues.
 2. Each item is one bullet line and one sentence, and the same statement is not split across two items.
 3. The `문제` item describes the observed phenomenon, not a solution or a cause.
-4. There is no AI signature, no Generated with phrase, and no agent session URL.
-5. Every relation the relation investigation found is in the reference line with its relation word, a duplicate was not drafted as a new issue, and a conflict was brought to the user before creating.
-6. List every proper noun, abbreviation, and named number, metric, threshold, and method in the body, and look each one up with `git grep` in this repository and in the bodies of the linked issues. For a name that is not found, explain it in plain words in the body and state its source, or replace it with the explained wording. If you cannot tell whether a name is one I attached in this work or one a fellow developer can see, treat it as a name I attached.
-7. anti-slop finds nothing in the title and body: read the latest `rules/rules.yaml` and `rules/vocabulary/ko.yaml` of `graphai-repository/anti-slop` with `gh api` and compare, or run the checker as `~/.agents/skills/pr/references/anti-slop-preflight.md` describes. The checker exits 0 even when it reports findings, so judge by its output being empty, and run it as its own step before the post, never chained to it with `&&`. Where the repository runs the anti-slop workflow, also read its bot result after posting.
+4. Before posting an issue written on the user's behalf, write down the user's sentences that set its problem (the request and the corrections, questions, and principles before it), and check the title and the `문제` line against them: they state that problem in its terms, not the path of your investigation. If no sentence of the user sets the problem, write that down instead. The body holds no finding about another problem, `참고` included. The report to the user after posting quotes those sentences, or says that none set the problem, and lists the findings left out as candidates for separate issues.
+5. There is no AI signature, no Generated with phrase, and no agent session URL.
+6. Every relation the relation investigation found is in the reference line with its relation word, a duplicate was not drafted as a new issue, and a conflict was brought to the user before creating.
+7. List every proper noun, abbreviation, and named number, metric, threshold, and method in the body, and look each one up with `git grep` in this repository and in the bodies of the linked issues. For a name that is not found, explain it in plain words in the body and state its source, or replace it with the explained wording. If you cannot tell whether a name is one I attached in this work or one a fellow developer can see, treat it as a name I attached.
+8. anti-slop finds nothing in the title and body: read the latest `rules/rules.yaml` and `rules/vocabulary/ko.yaml` of `graphai-repository/anti-slop` with `gh api` and compare, or run the checker as `~/.agents/skills/pr/references/anti-slop-preflight.md` describes. The checker exits 0 even when it reports findings, so judge by its output being empty, and run it as its own step before the post, never chained to it with `&&`. Where the repository runs the anti-slop workflow, also read its bot result after posting.
 
 ```bash
 gh issue create --title "<명사구 제목>" --body-file body.md
