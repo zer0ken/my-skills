@@ -3,7 +3,7 @@ name: response-rv
 description: "Respond to findings on your work in five ordered stages (understand, root cause, decide, act, reply), leaving a completion record per stage so the work survives compaction and can be shown at once when asked whether it was done properly. Use when a review (a person's, or an rv, srv, or prv result), a review comment, a gate verdict, or a user's criticism of a delivered artifact points out something wrong in your work and asks for a change (리뷰·코멘트·게이트·사용자 지적에 대응할 때), and when asked whether a response round was done properly (지적 대응을 똑바로 했냐고 물을 때)."
 metadata:
   author: hrlee
-  version: "0.7.0"
+  version: "0.8.0"
   domain: workflow
   triggers: 리뷰 대응, 지적 대응, 리뷰 회신, review response, 근본 원인, 스펙 수정
   dependencies:
@@ -24,6 +24,8 @@ A finding is one claim, made by someone other than the producer at that moment (
 Run the stages in order for the whole round. A finding enters a stage only when its section in the previous stage's record is complete, and a stage record is complete only when its completion check holds for every finding. A finding may close a stage in one line when that line is enough, as for a typo, but no finding skips a stage. Write each record with the file-writing tool as you go, not after the fact, and update the round index when a stage completes.
 
 ### 1. Understand (이해)
+
+Before the findings, check that the round is a verdict at all. An `rv` review is one only when its read log `rules.json` and its `검증 범위` show every required rule read in full, as `## U0 Prepare` of `~/.agents/skills/rv/SKILL.md` defines them; a review that left one unread or read in part, or lists one among its limits, is incomplete whatever it decided. Do not answer an incomplete round: send it back to its reviewer to read the missing rules and examine again the items that rest on them, or have a fresh session review the same head, and start this stage from the completed review. The user's words (2026-12-01), after a lead had answered three such rounds: `리뷰할 때 저장소 리뷰 규칙 참고하고 있는거야?` and `확인해서 해결해`.
 
 For each finding, write its original text verbatim with its source link, then restate in your own words the condition it claims and the result it claims, and what it asks for. Read the primary sources the finding relies on (the code at the reviewed head, the contract, the rules, the measurement) and write the paths and lines read. Classify the claim as 사실, 부분 사실, 사실 아님, or 불명, each with the evidence kind 재현, 관찰, or 추론. A finding whose meaning has two readings is 불명: write both readings and the question that would settle it, and do not pick one; it waits at this stage and its reply asks that question.
 
