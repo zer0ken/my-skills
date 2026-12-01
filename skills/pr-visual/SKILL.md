@@ -1,9 +1,9 @@
 ---
 name: pr-visual
-description: "Draw the change visual, the one image at the top of a PR body that shows what the PR changes at a glance: a hand-positioned SVG card that draws as-is (base) and to-be (PR head) on the same real input with the PR's observable result, for code hygiene, behaviour, and performance changes alike, rendered to PNG, and drawn again from the current head whenever the head it shows is not the PR head. Use whenever you make or update the image of a PR body (PR 변경 그림, PR 이미지를 만들거나 고칠 때), together with the pr skill, which posts it."
+description: "Draw the change visual, the one image at the top of a PR body that shows what the PR changes at a glance: a hand-positioned SVG card that draws as-is (base) and to-be (PR head) on the same real input with the PR's observable result, for code hygiene, behaviour, and performance changes alike, rendered to PNG, and drawn again from the current head whenever the head it shows is not the PR head, and with every text on the card checked by anti-slop to zero findings before it is rendered. Use whenever you make or update the image of a PR body (PR 변경 그림, PR 이미지를 만들거나 고칠 때), together with the pr skill, which posts it."
 metadata:
   author: hrlee
-  version: "1.0.0"
+  version: "1.1.0"
   domain: workflow
   triggers: PR 이미지, PR 변경 그림, change visual, as-is to-be, PR 본문 그림
 ---
@@ -49,6 +49,28 @@ When the result spans many cases, such as the time of each search path, the draw
 The visual uses one card style, the `ztd-charts` light theme card: a title, a one-line subtitle naming what is compared, the body, a bold one-line takeaway at the bottom, one accent color for what changed and neutral gray for the rest, and a small source line naming the input or the measurement. The user's words (2026-11-17), asking for this while the examples were made: "디자인 스타일을 좀 통일해주면 좋겠어", and, told that the card puts a title inside the figure against the rule above: "좋아. 일단 이렇게 하자". So the visuals skill's rule against titles and explanatory sentences inside a figure does not apply to the change visual. Write the card as HTML on `examples/card.css`, which holds the theme tokens, the card frame, and the SVG classes, with the drawing as an inline `<svg class="fig">` between the subtitle and the takeaway, and with no margin outside the card's border, so the card's border is the edge of the PNG, and with no background outside the border, so the page is transparent and the PNG's only fill is the card (the user's words, 2026-11-19: "pr 이미지 만들때 여백 없게 해라", "테두리 여백", then "테두리 바깥 배경색 없애"), with a `fonts/` directory beside it holding the Pretendard files copied from `~/.local/share/ztd-charts-runtime/node_modules/ztd-charts-cli/fonts`, and render it to PNG with `~/.agents/skills/browser-render/SKILL.md` using `--viewport 900x100 --fullpage --transparent`, where `--transparent` drops the browser's default white page background, which keeps the page 900px wide, about the width GitHub shows a body at, and grows its height to the content. Inspect the PNG before posting: Korean text renders in Pretendard, nothing overlaps or is clipped, the difference is visible without zooming, and a reader who skips every label still sees what changed from the shapes and arrows.
 
 The examples in `examples/` show the shape; a real PR draws its own real data. `pr1415` (flow: lines without facts cut before they become nodes) and `pr1437` (relation: a `refers_to` edge merges two nodes) are as-is/to-be drawings on placeholder data, each as its HTML source and PNG. `container-cleanup` (time and amount: on one time axis from the SIGKILL, each state's container lifetime bar with the 10-second observations as filled and hollow dots, the Ryuk arrow that ends the container, and a 64-cell core grid filled per state) is an SVG and PNG drawn on the real numbers of its PR; shown it beside the same PR's text-row card, the user said "이게 더 낫다" (2026-11-17). `pr1460-chart` (keyword search: p50 speedup per path) and `pr1423-chart` (thread count, main against this PR per case) are per-case result charts, each as its `ztd-charts` spec and PNG; each is the part that goes under a drawing, and neither is a change visual alone.
+
+## Prose check
+
+Every text on the card, the title, the subtitle, the labels on the drawing, the takeaway, and the source line, goes through `anti-slop` to zero findings before the card is rendered to PNG, and again after every change to its text. The user's words (2026-12-01), about the image the pr skill puts in the PR body: "(…) 거기에 sucks / anti-slop 같은 산문 보정을 반드시 하도록 해줘.", then "sucks 말고  anti-slop만". The PR body's anti-slop check reads only the image's alt text, not the words drawn inside the PNG, so this is the only check those words get. On 2026-12-01 the examples `pr1415.html` and `container-cleanup.svg` each carried findings (`가짜`, `것`).
+
+Collect the text nodes of the card's HTML or SVG, skipping `<style>` and `<script>`, and feed them to the checker:
+
+```bash
+python3 -I -c '
+import sys
+from html.parser import HTMLParser
+class P(HTMLParser):
+    skip = 0
+    def handle_starttag(self, t, a): self.skip += t in ("style", "script")
+    def handle_endtag(self, t): self.skip -= t in ("style", "script")
+    def handle_data(self, d):
+        if not self.skip and d.strip(): print(d.strip())
+P().feed(open(sys.argv[1], encoding="utf-8").read())' change.html > change.txt
+anti-slop text --format json --label 변경그림 < change.txt
+```
+
+The checker exits 0 even when it reports findings, so judge by its output being `[]`, and run it as its own step, never chained to the render or the post with `&&`. Fix each finding in the card source with the replacement that fits the sentence, or with a word naming the object the label points to, and run it again until the output is `[]`; when anti-slop flags a normal usage, follow "Issues for anti-slop malfunctions" in `~/.agents/skills/issue/SKILL.md` instead of rewording around it.
 
 ## Freshness
 
