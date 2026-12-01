@@ -3,7 +3,7 @@ name: rv
 description: "Apply when the user asks for a review or calls /rv or $rv. Read all project rules and review procedures first and consult osiri and refactor together. The project decides the result's form, while this skill's mandatory judgment sections, including size and growth, and its blocking criteria always apply."
 metadata:
   author: hrlee
-  version: "2.35.0"
+  version: "2.38.0"
   domain: workflow
   triggers: 리뷰, review, rv, 코드 리뷰
   dependencies:
@@ -14,7 +14,7 @@ metadata:
 
 # rv
 
-Apply this procedure when the user asks for a review or calls `/rv` or `$rv`. The agent first reads all project rules closely and consults the project review rules, `osiri` (`~/.agents/skills/osiri/SKILL.md`), and `refactor` (`~/.agents/skills/refactor/SKILL.md`) together. Consulting `osiri` happens inside this review procedure that the user allowed, and `teqr` is not applied without a direct call. The result format prefers the project rules.
+Apply this procedure when the user asks for a review or calls `/rv` or `$rv`. The agent first reads all project rules closely and consults the project review rules, `osiri` (`~/.agents/skills/osiri/SKILL.md`), and `refactor` (`~/.agents/skills/refactor/SKILL.md`) together. Consulting `osiri` happens inside this review procedure that the user allowed, and `teqr` is not applied without a direct call. The project's review rules at the reviewed head are authoritative for the document format, finding numbering, severity, and response; where they differ from this skill's format, follow the project's. This skill's format is the default when the project has none.
 
 Assume defects exist and find every defect in the review scope. Look for inputs and execution orders that refute the behavior and completion claims, and when you find a defect, trace the paths along which the same cause propagates. Prove each finding with its occurrence condition and a reachable execution path.
 
@@ -65,6 +65,8 @@ One row is one finding.
 | action | Sentence | Action |
 | propagation | List of file paths or "확인 완료" | Locations where the same cause propagates |
 | verdict | CONFIRMED, PLAUSIBLE, REJECTED | U4 verification result (BLOCKER and MAJOR only) |
+| root_cause | Sentence | The single cause this finding represents after the U6 consolidation |
+| absorbed_ids | R-nnn, ... | Findings merged into this representative |
 
 Severities have these meanings, after the severity mapping of osiri `~/.agents/skills/osiri/TECHNICAL_REVIEW_GUIDE.md`. BLOCKER and MAJOR block approval; MINOR and NIT do not.
 
@@ -107,7 +109,7 @@ U1 and U2 can run in parallel. U3 can be split per review unit and run in parall
 
 ## U0 Prepare
 
-Check the target head, the comparison base, and uncommitted changes. Fix the review's scope from the issue and the PR as `## Scope of a finding` defines it. Read all project rules and reference rules closely and match their application paths. Consult the relevant osiri guide (`~/.agents/skills/osiri/TECHNICAL_REVIEW_GUIDE.md`) and refactor (`~/.agents/skills/refactor/SKILL.md`) together.
+Check the target head, the comparison base, and uncommitted changes. Fix the review's scope from the issue and the PR as `## Scope of a finding` defines it. Read the project rules and reference rules at the reviewed head SHA closely and match their application paths. Consult the relevant osiri guide (`~/.agents/skills/osiri/TECHNICAL_REVIEW_GUIDE.md`) and refactor (`~/.agents/skills/refactor/SKILL.md`) together.
 
 Compare existing reviews, responses, and user decisions and verification results against the current code. Recheck each finding in prior_ids down to its occurrence condition and related call paths, and when a verdict changes, leave the new evidence and reason. Confirm that a user decision used as grounds for a finding has not been cancelled or replaced by later instructions.
 
@@ -271,9 +273,9 @@ If the same wrong pattern repeats across several locations or changes, write the
 
 ## U6 Assemble and post
 
-Drop every finding outside the scope (`## Scope of a finding`), then merge the findings of all units according to the finding schema, and assemble the markdown document according to the result format. Apply the sucks skill to the document, for both terminal output and external posting; sentence endings follow the project rules or the reference format. Assembling and the format check below apply even when posting is not allowed. Post or report in the conversation according to approval_scope, following `references/posting.md` when posting.
+Drop every finding outside the scope (`## Scope of a finding`), then group the remaining findings by root cause before merging. One root cause is one finding: a representative R-ID, the group's maximum severity, every location, condition, and repro evidence in the one detail, and the absorbed R-IDs. The summary table has one row per root cause, and the absorbed findings are not kept as summary rows or detail folds. A finding whose cause differs stays separate even when it shares a file or a symptom. The finding's detail lists each absorbed R-ID and the root cause it shares. This step removes duplicate findings so the same cause is not counted or fixed twice; it is not a summary, and it does not lower the criteria: a cause found by several units keeps every verified location and its highest severity. Apply the sucks skill to the document, for both terminal output and external posting; sentence endings follow the project rules or the reference format. Assembling applies even when posting is not allowed. Post or report in the conversation according to approval_scope, following `references/posting.md` when posting.
 
-Before posting or handing the document over, run `uv run --no-project python ~/.agents/skills/rv/bin/check-review.py <review.md> --ledger <ledger.md> --units <units.json>` (without `--units` only for a target without a diff) and fix the document and the ledger until it prints `rv review format: review and item ledger passed (<n> items)`. The script uses only the standard library, so where `uv` cannot run, such as a read-only sandbox, run it with `python3 -I` instead; a review whose check was not run is not handed over as passed. It rejects a document that lacks the verdict paragraph or a mandatory section, leaves a section empty, puts the sections out of order, ends on a section other than `검증 범위`, has no table in `크기와 증가`, or has a row in the `개념과 정의` table whose `판정` is not `정의됨` and that names no R-ID. It rejects a ledger that misses an item of the catalog (per area for the per-area items), puts two items in one turn, leaves a cell empty, gives no `file:line`, backtick command, or URL as evidence, omits a sub-check from `확인한 범위`, has a verdict that is not R-IDs, `배제: <이유>`, or `해당 없음: <이유>`, or names an R-ID the review document does not contain; with `--units`, it also rejects a unit that no per-area row reviewed and an area that is not a unit id. A fix the check forces goes back to the item's turn: rerun the item, do not edit the row alone. Exit code 1 is a format violation and 2 is a read failure.
+
 
 The markdown document is the primary output. In Claude Code, if the ReportFindings tool exists, report the findings separately from the markdown document. Map to ReportFindings: file (the file path, with the line number split into the line field as an integer), summary (condition), failure_scenario (condition), and verdict. The judgment sections have no fields in the ReportFindings schema, so include them only in the markdown.
 
@@ -288,8 +290,8 @@ When the round cap is reached, mark unverified propagated findings as PLAUSIBLE 
 
 Start a formal review with `# N차 리뷰` (N is its round number). Use the same round for its response. The opening names the head and merge-base as linked seven-character SHAs. List 판정 (APPROVE / REQUEST_CHANGE / COMMENT) and 지적 사항 총계 (unresolved findings); under the total, use a separate nested bullet per nonzero severity. OPEN, ANSWERED and RECHECK are unresolved. Report RESOLVED and SKIP only under 기타 정보. Do not add a next-actor column or an area index. Use keyboard punctuation, commas for enumeration in sentences and slashes for standalone labels.
 
-1. Keep 지적 사항 요약 visible. Write one table with columns ID / 심각도 / 신뢰도 / 근거 / 분류 / 이름 / 요약 / 권고. Sort first by BLOCKER / MAJOR / MINOR / NIT, then by 높음 / 조건부 / 낮음. 신뢰도 describes confidence that the defect applies: 높음 when the condition and defect are established, 조건부 when applicability depends on an unconfirmed condition, 낮음 for a low-likelihood concern worth checking. 근거 describes the method: 재현 / 관찰 / 추론. Keep the two independent.
-2. Fold 지적 사항 상세 and nest one fold per finding in the same order, titled `R-ID 심각도: 이름`. Explain the condition, consequence, evidence, confidence, status, head-relative file:line, requested action and reason; retain the U4 verdict for serious findings. Put long logs in separate material.
+1. Keep 지적 사항 요약 visible. Write one table with one row per root-cause finding and columns ID / 심각도 / 신뢰도 / 근거 / 분류 / 이름 / 요약 / 권고. Sort first by BLOCKER / MAJOR / MINOR / NIT, then by 높음 / 조건부 / 낮음. 신뢰도 describes confidence that the defect applies: 높음 when the condition and defect are established, 조건부 when applicability depends on an unconfirmed condition, 낮음 for a low-likelihood concern worth checking. 근거 describes the method: 재현 / 관찰 / 추론. Keep the two independent.
+2. Fold 지적 사항 상세 and nest one fold per root-cause finding in the same order, titled `R-ID 심각도: 이름`. State the root cause and the absorbed R-IDs. Explain the condition, consequence, evidence, confidence, status, head-relative file:line, requested action and reason; retain the U4 verdict for serious findings. Put long logs in separate material.
 3. Fold 기타 정보. Preserve the judgments and their evidence in this order: 개념과 정의 (unit / definition / source / verdict table; undefined units cite their finding), 설계와 원인 (cause and feasible alternative), 기능과 완료 기준 (including failure paths and security), 크기와 증가 (U1 dimension and new unit tables, reuse, deletion and split judgment), 품질 (including baseline or measurement gap), 시험, 이름과 문서, 확인하고 배제한 항목. Include recommendations for human review of DB schema changes, reasons to keep a design, and resolved/excluded findings here where applicable. End with 검증 범위, giving the tested SHA, inputs, passes, failures, unrun paths and limits. Give a reason for each inapplicable judgment. A follow-up preserves IDs and prior opinions, links unchanged judgments and remeasures growth on the current head.
 4. Use HTML for the summary table and all material inside details. Make the first child of each details a summary containing h2 for the two main folds or h3 for individual findings; use h3 for judgments inside 기타 정보. Inside a fold write paragraphs, lists, tables, code and links as HTML. The review body may end with a machine-readable comment. A GitHub review event uses REQUEST_CHANGES for the visible REQUEST_CHANGE verdict.
 
