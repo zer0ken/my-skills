@@ -24,6 +24,7 @@ Personal agent skills, one source copy per skill under [skills/](skills/). Each 
 - [prv](skills/prv/SKILL.md) · 구현 전에 계획과 설계를 관점별로 독립 검토한다.
 - [rv](skills/rv/SKILL.md) · 코드·설계·PR을 검토하고 근거와 영향 범위를 확인한다.
 - [review-technique](skills/review-technique/SKILL.md) · 리뷰 관점과 각 관점의 검사 절차를 정의한다.
+- [my-anti-patterns](skills/my-anti-patterns/SKILL.md) · 안티패턴의 정의와 사용자가 관리하는 안티패턴 목록을 설명한다.
 - [response-rv](skills/response-rv/SKILL.md) · 리뷰 지적의 원인을 확인하고 수용 여부·수정·답변을 기록한다.
 - [osiri](skills/osiri/SKILL.md) · 명시적으로 호출하면 코드·설계·보고서의 기술적 주장과 증거를 감사한다.
 - [report](skills/report/SKILL.md) · 보고 요청에 작업 목적·결정·검증 결과·남은 일을 정리한다.
