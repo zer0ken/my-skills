@@ -206,14 +206,14 @@ class PrvSweepTest(unittest.TestCase):
         self.assertLess(user.index("# The plan: plan.md"), user.index("# Perspective: "),
                         "the plan and code come before the method, so every perspective shares one prompt prefix")
         self.assertIn("  150| line 150 ", user)
-        h1 = prv.srv.read_catalog(prv.srv.CATALOG)["H1"]
+        h1 = prv.rounds.read_catalog(prv.rounds.CATALOG)["H1"]
         h1_user = next(r["messages"][1]["content"] for r in Endpoint.requests if "# Perspective: H1 " in r["messages"][1]["content"])
         block = h1_user.split("# Perspective: ", 1)[1].split("\n\n# Output JSON Schema", 1)[0]
         self.assertEqual(block, f"{h1.id} {h1.title}\n\nValue: {h1.value}\n\nPicked when: {h1.when}\n\nThe value is broken "
                          f"if: {h1.broken_if} (in a plan: the plan specifies, or leaves undecided, what would produce that "
                          f"state)\n\nSources: {h1.sources}\n\n## How to judge it on a plan\n\n1. Trace the requirement.\n",
                          "the reviewer gets the shared yardstick first and prv's procedure after it; do not copy the "
-                         "value or broken_if into prv's method file, which would let prv drift from rv and srv")
+                         "value or broken_if into prv's method file, which would let prv drift from rv")
         result = json.loads((Path(self.tmp.name) / "out" / "plan__H1.json").read_text(encoding="utf-8"))
         self.assertEqual([(f["anchor_status"], f["line"], f["sample"]) for f in result["findings"]], [("moved", 3, 1), ("moved", 3, 2)],
                          "a finding on the plan is anchored in the plan copy")

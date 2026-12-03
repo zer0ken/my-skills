@@ -18,8 +18,8 @@ several files is listed in `<out>/unattached-citations.md` instead. The request
 holds the requirement copies, the plan with line numbers, that code, those rules,
 and the perspective method last, so every perspective shares one prompt prefix.
 
-Calls, validation, retries, sample pooling, and the summary are srv's round
-runner (`~/.agents/skills/srv/bin/sweep.py`); finding lines are re-located from
+Calls, validation, retries, sample pooling, and the summary are the round
+runner `review_round.py` beside this file; finding lines are re-located from
 their anchors in the plan or the cited file.
 
 Usage:
@@ -43,7 +43,6 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SKILLS = Path(__file__).resolve().parents[2]
 BRIEF_PATH = Path(__file__).resolve().parents[1] / "references" / "call-brief.md"
 LINE_RANGES = r"(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)"
 CITE_RE = re.compile(
@@ -67,7 +66,7 @@ def load_module(name: str, path: Path):
     return module
 
 
-srv = load_module("srv_sweep", SKILLS / "srv" / "bin" / "sweep.py")
+rounds = load_module("prv_review_round", Path(__file__).with_name("review_round.py"))
 
 
 @dataclass
@@ -224,7 +223,7 @@ def cited_code(repo: Path, citations: Citations) -> str:
             title, spans = f"### {path}", [(1, len(lines))]
         elif ranges:
             title = f"### {path} (the lines around the plan's citations; the file has {len(lines)} lines)"
-            spans = srv.line_windows(ranges, len(lines), CITE_RADIUS)
+            spans = rounds.line_windows(ranges, len(lines), CITE_RADIUS)
         else:
             left_out.append(f"{path} (cited without a line; {len(lines)} lines)")
             continue
@@ -233,7 +232,7 @@ def cited_code(repo: Path, citations: Citations) -> str:
             left_out.append(f"{path}: cited lines {', '.join(past_end)} are past its {len(lines)} lines at the review base")
         if not spans:
             continue
-        block = title + "\n" + srv.numbered_lines(lines, spans)
+        block = title + "\n" + rounds.numbered_lines(lines, spans)
         if used + len(block) > CITED_CHARS_TOTAL:
             left_out.append(f"{path} (over the request budget)")
             continue
@@ -268,12 +267,12 @@ def perspective_block(perspective, method: str) -> str:
 
 
 def build_messages(task, context: dict) -> list[dict]:
-    method = srv.strip_frontmatter((context["perspectives"] / f"{task.perspective}.md").read_text(encoding="utf-8"))
+    method = rounds.strip_frontmatter((context["perspectives"] / f"{task.perspective}.md").read_text(encoding="utf-8"))
     user = "\n\n".join(
         [
             context["shared"],
             perspective_block(context["catalog"][task.perspective], method),
-            "# Output JSON Schema\n\n```json\n" + json.dumps(srv.FINDINGS_SCHEMA, indent=1) + "\n```",
+            "# Output JSON Schema\n\n```json\n" + json.dumps(rounds.FINDINGS_SCHEMA, indent=1) + "\n```",
         ]
     )
     return [{"role": "system", "content": context["brief"]}, {"role": "user", "content": user}]
@@ -284,9 +283,9 @@ def anchor_against(plan: Path, repo: Path):
 
     def anchor(findings: list[dict]) -> list[dict]:
         return [
-            srv.anchor_findings.anchor_finding({**f, "file": plan.name}, plan.parent)
+            rounds.anchor_findings.anchor_finding({**f, "file": plan.name}, plan.parent)
             if posixpath.basename(str(f.get("file", ""))) == plan.name
-            else srv.anchor_findings.anchor_finding(f, repo)
+            else rounds.anchor_findings.anchor_finding(f, repo)
             for f in findings
         ]
 
@@ -302,12 +301,12 @@ def run(options: argparse.Namespace) -> int:
     if missing or not ids:
         print(f"prv sweep: no method file for perspectives {missing or ids} in {perspectives}", file=sys.stderr)
         return 2
-    catalog = srv.read_catalog(Path(options.catalog))
+    catalog = rounds.read_catalog(Path(options.catalog))
     if outside := [pid for pid in ids if pid not in catalog or catalog[pid].depth != "high"]:
         print(f"prv sweep: {outside} are not high perspectives of the shared catalog {options.catalog}. A plan has no lines "
               "to judge at low depth, so prv judges only the high perspectives; name a method file after one of "
               f"{sorted(pid for pid, p in catalog.items() if p.depth == 'high')} instead of adding a perspective here, "
-              "because a criterion kept only in prv would drift from rv and srv", file=sys.stderr)
+              "because a criterion kept only in prv would drift from rv", file=sys.stderr)
         return 2
     plan_text = plan.read_text(encoding="utf-8")
     requirements = "\n\n".join(Path(path).read_text(encoding="utf-8") for path in options.requirements)
@@ -320,19 +319,19 @@ def run(options: argparse.Namespace) -> int:
     shared = "\n\n".join(
         [
             "# Requirement copies (what the plan answers)\n\n" + requirements,
-            f"# The plan: {plan.name} (line number, `|`, then the line)\n\n" + srv.numbered_lines(plan_text.splitlines(), [(1, len(plan_text.splitlines()))]),
+            f"# The plan: {plan.name} (line number, `|`, then the line)\n\n" + rounds.numbered_lines(plan_text.splitlines(), [(1, len(plan_text.splitlines()))]),
             "# Code the plan cites, at the review base\n\n" + cited_code(repo, citations),
             "# Repository rules on the cited paths\n\n" + repository_rules(repo, citations),
         ]
     )
     context = {"brief": BRIEF_PATH.read_text(encoding="utf-8"), "perspectives": perspectives, "shared": shared,
                "catalog": catalog}
-    tasks = [srv.Task({"id": "plan"}, pid) for pid in ids]
+    tasks = [rounds.Task({"id": "plan"}, pid) for pid in ids]
     source = hashlib.sha256((plan_text + "\0" + requirements).encode("utf-8")).hexdigest()
     # The round is every perspective with an output for this plan, so a rerun with --only reports the whole round.
     earlier = {path.stem.removeprefix("plan__") for path in out.glob("plan__*.json")}
-    round_tasks = [srv.Task({"id": "plan"}, pid) for pid in sorted(set(ids) | earlier)]
-    return srv.run_round(
+    round_tasks = [rounds.Task({"id": "plan"}, pid) for pid in sorted(set(ids) | earlier)]
+    return rounds.run_round(
         round_tasks, tasks, lambda task: build_messages(task, context), anchor_against(plan, repo), options, out, source,
         started, "prv reviewers", lambda task: task.perspective,
     )
@@ -344,7 +343,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--requirements", required=True, nargs="+", help="requirement copies")
     parser.add_argument("--repo", required=True, help="worktree at the review base")
     parser.add_argument("--perspectives", required=True, help="directory of prv's procedures, one per shared high perspective id")
-    parser.add_argument("--catalog", default=str(srv.CATALOG), help="the shared perspective catalog the procedures judge")
+    parser.add_argument("--catalog", default=str(rounds.CATALOG), help="the shared perspective catalog the procedures judge")
     parser.add_argument("--only", nargs="+", help="perspective ids (procedure file stems); default every procedure file")
     parser.add_argument("--out", required=True, help="directory for the per-perspective outputs and summary.json")
     parser.add_argument("--base-url", required=True, help="OpenAI-compatible endpoint, ending in /v1")

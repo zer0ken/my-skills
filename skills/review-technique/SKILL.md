@@ -1,16 +1,16 @@
 ---
 name: review-technique
-description: "The review technique that rv, srv, and prv share: the fixed catalog of review perspectives (`perspectives/`, H1-H14 high and L1-L15 low), what a perspective is (core value, depth, picking condition, broken_if frame, breadth), how a repository's rules relate to the criteria, and the ten steps a review takes. rv, srv, and prv read it by path and add only how they automate it. It is not a review procedure of its own: a review request goes to rv, srv, or prv, never to this skill."
+description: "The review technique that rv and prv share: the fixed catalog of review perspectives (`perspectives/`, H1-H14 high and L1-L15 low), what a perspective is (core value, depth, picking condition, broken_if frame, breadth), how a repository's rules relate to the criteria, and the ten steps a review takes. rv and prv read it by path and add only how they automate it. It is not a review procedure of its own: a review request goes to rv or prv, never to this skill."
 metadata:
   author: hrlee
-  version: "1.0.0"
+  version: "1.1.0"
   domain: review
   triggers: review technique, perspective catalog, 리뷰 기법, 관점 목록
 ---
 
 # review-technique
 
-There is one review technique, and rv and srv are two ways to run it with AI. The user's words (2026-11-25): "Rv, srv는 둘 다 리뷰 기법을 스킬화 한 것인데, 그것을 ai로 엌덯게 자동화할지를 추가한거야." So the criteria live here once: the catalog (`perspectives/`), the definition of a perspective, and the steps below. rv (`~/.agents/skills/rv/SKILL.md`) runs them in one frontier-model session at the least cost, srv (`~/.agents/skills/srv/SKILL.md`) in many self-hosted sessions in the least time (the user, same day: "Rv는 단일 프론티어 모델을 쓴다는 가정 하게 완벽히 리뷰가 가능한 가는하면서 비용이 적게 드는 절차로 수행되여야 하고, srv는 완벽히 리뷰 가능하면서 가장 시간이 빠른 절차여야돼."), and prv (`~/.agents/skills/prv/SKILL.md`) applies the high perspectives to a plan before code exists. None of them keeps a copy of a criterion; a change to a perspective is made in its file here. The research behind the catalog and the steps is `~/agent-assets/rebot/REVIEW-TECHNIQUES.md` (sections 2-5), which cites each outside technique.
+There is one review technique, and each review skill is one way to run it with AI. The user's words (2026-11-25): "Rv, srv는 둘 다 리뷰 기법을 스킬화 한 것인데, 그것을 ai로 엌덯게 자동화할지를 추가한거야." So the criteria live here once: the catalog (`perspectives/`), the definition of a perspective, and the steps below. rv (`~/.agents/skills/rv/SKILL.md`) runs them in one frontier-model session, and prv (`~/.agents/skills/prv/SKILL.md`) applies the high perspectives to a plan before code exists. None of them keeps a copy of a criterion; a change to a perspective is made in its file here. The research behind the catalog and the steps is `~/agent-assets/rebot/REVIEW-TECHNIQUES.md` (sections 2-5), which cites each outside technique.
 
 ## Perspective
 
@@ -32,11 +32,11 @@ A perspective is a yardstick, not a persona. The user's words (2026-11-12): "전
 
 ## The catalog
 
-`perspectives/<id>.md` holds one perspective per file: front matter `id`, `depth` (`high` or `low`), `picks` (the change kinds, `structure`, and change tags of `~/.agents/skills/srv/references/changes.md` that select it, the machine form of `Picked when`), and `execute: true` when only a run can decide it; then the title, `Value:`, `Picked when:`, `Broken if:`, and `Sources:`. The list is H1-H14 and L1-L15 of REVIEW-TECHNIQUES.md 4.2-4.3. It holds no rule of one repository and no product's usage: a repository's rules are read from that repository at review time and attached to the picked perspectives they refine.
+`perspectives/<id>.md` holds one perspective per file: front matter `id`, `depth` (`high` or `low`), `picks` (the change kinds, `structure`, and change tags of `references/changes.md` that select it, the machine form of `Picked when`), and `execute: true` when only a run can decide it; then the title, `Value:`, `Picked when:`, `Broken if:`, and `Sources:`. The list is H1-H14 and L1-L15 of REVIEW-TECHNIQUES.md 4.2-4.3. It holds no rule of one repository and no product's usage: a repository's rules are read from that repository at review time and attached to the picked perspectives they refine.
 
 ## Criteria and the repository's constraints
 
-The criteria, what counts as a defect, stay strict: the catalog's universal criteria and the repository's own both apply, the stricter where they differ, and a loose or missing repository rule never lowers a universal one. The constraints a repository puts on a review, its form, severity scale, numbering and reply conventions, and procedure, are respected: findings made on the strict criteria are written in the form the repository requires. This division comes from the project instructions of rebot, the tool that runs srv on review requests (its `AGENTS.md`, third paragraph).
+The criteria, what counts as a defect, stay strict: the catalog's universal criteria and the repository's own both apply, the stricter where they differ, and a loose or missing repository rule never lowers a universal one. The constraints a repository puts on a review, its form, severity scale, numbering and reply conventions, and procedure, are respected: findings made on the strict criteria are written in the form the repository requires. This division comes from the project instructions of rebot (its `AGENTS.md`, third paragraph).
 
 ## Steps
 

@@ -23,7 +23,6 @@ Personal agent skills, one source copy per skill under [skills/](skills/). Each 
 - [pr-visual](skills/pr-visual/SKILL.md) · 같은 입력에서 변경 전후 동작을 비교하는 PR 그림을 만든다.
 - [prv](skills/prv/SKILL.md) · 구현 전에 계획과 설계를 관점별로 독립 검토한다.
 - [rv](skills/rv/SKILL.md) · 코드·설계·PR을 검토하고 근거와 영향 범위를 확인한다.
-- [swarm-review](skills/srv/SKILL.md) · 여러 리뷰어가 관점별로 독립 검토한 뒤 결과를 합친다.
 - [review-technique](skills/review-technique/SKILL.md) · 리뷰 관점과 각 관점의 검사 절차를 정의한다.
 - [response-rv](skills/response-rv/SKILL.md) · 리뷰 지적의 원인을 확인하고 수용 여부·수정·답변을 기록한다.
 - [osiri](skills/osiri/SKILL.md) · 명시적으로 호출하면 코드·설계·보고서의 기술적 주장과 증거를 감사한다.

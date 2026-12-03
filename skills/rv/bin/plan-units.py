@@ -4,9 +4,8 @@
 A review unit is a group of changed files reviewed together; every hunk of the
 change belongs to exactly one unit. An agent asked to review a large diff tends
 to read some files and skip others, and nothing shows which hunks it never
-opened. Deciding the units in code, and checking coverage against them
-(`srv/bin/sweep.py` in srv), makes a skipped hunk a visible failure instead of
-a silent gap.
+opened. Deciding the units in code, and checking coverage against them, makes a
+skipped hunk a visible failure instead of a silent gap.
 
 Rules, applied in this order:
 
