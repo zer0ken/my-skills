@@ -33,7 +33,7 @@ Personal agent skills, one source copy per skill under [skills/](skills/). Each 
 - [한국어 기술 문체](skills/sucks/SKILL.md) · 한국어 기술 문장을 중립적인 문어체로 다듬는다.
 - [visuals](skills/visuals/SKILL.md) · 차트·도식·UI·슬라이드에 사용자 시각화 규칙을 적용한다.
 - [eli5](skills/eli5/SKILL.md) · 주제를 쉬운 말과 그림으로 설명한다.
-- [explain](skills/explain/SKILL.md) · 손으로 좌표를 지정한 SVG 한 장을 먼저 제시하고 그 위에서 설명하며, 그림은 기준 파일의 검사에 통과시킨다.
+- [explain](skills/explain/SKILL.md) · 질문에 맞는 그림 형식(예시 데이터 단계별 도식, 순서도, 구조도 등)을 고르고, 손으로 좌표를 지정한 SVG 한 장을 먼저 제시한 뒤 그 위에서 설명하며, 그림은 기준 파일의 검사에 통과시킨다.
 - [handoff](skills/handoff/SKILL.md) · 다음 세션이 이어갈 수 있도록 목표·결정·현재 상태를 인계 문서에 정리한다.
 - [cleanup](skills/cleanup/SKILL.md) · 세션이 만든 자원을 정리하고 재사용할 데이터는 보존한다.
 

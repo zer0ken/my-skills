@@ -1,6 +1,11 @@
 {
   "question": "Where does a finding go between the item session and the posted review?",
-  "canvas": {"width": 1200, "height": 640},
+  "form": "flow",
+  "form_reason": "The question asks where a finding goes next and when a round repeats: control flow with a branch and a rework loop.",
+  "canvas": {
+    "width": 1200,
+    "height": 640
+  },
   "nodes": [
     {
       "id": "start",
@@ -64,13 +69,46 @@
     }
   ],
   "edges": [
-    {"from": "start", "to": "items", "kind": "flow", "label": ""},
-    {"from": "items", "to": "gate", "kind": "flow", "label": ""},
-    {"from": "gate", "to": "decision", "kind": "flow", "label": ""},
-    {"from": "decision", "to": "consolidate", "kind": "flow", "label": "예"},
-    {"from": "consolidate", "to": "review", "kind": "flow", "label": ""}
+    {
+      "from": "start",
+      "to": "items",
+      "kind": "flow",
+      "label": ""
+    },
+    {
+      "from": "items",
+      "to": "gate",
+      "kind": "flow",
+      "label": ""
+    },
+    {
+      "from": "gate",
+      "to": "decision",
+      "kind": "flow",
+      "label": ""
+    },
+    {
+      "from": "decision",
+      "to": "consolidate",
+      "kind": "flow",
+      "label": "예"
+    },
+    {
+      "from": "consolidate",
+      "to": "review",
+      "kind": "flow",
+      "label": ""
+    }
   ],
   "loops": [
-    {"kind": "rework", "path": ["decision", "gate", "decision"], "label": "재검증 라운드"}
+    {
+      "kind": "rework",
+      "path": [
+        "decision",
+        "gate",
+        "decision"
+      ],
+      "label": "재검증 라운드"
+    }
   ]
 }

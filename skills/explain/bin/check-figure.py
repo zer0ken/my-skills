@@ -3,8 +3,13 @@
 
 The criteria are data (references/criteria.json), not code. A row names either
 an automatic check implemented in CHECKS or a manual check the session must
-evidence in its report. Passing --criteria merges another rows file, so a
-repository can add what it wants verified without editing this skill.
+evidence in its report, and optionally the forms it applies to. Passing
+--criteria merges another rows file, so a repository can add what it wants
+verified without editing this skill.
+
+The figure's `form` decides which rows apply: `flow` and `panels` have their own
+schemas, and any other form name falls in the `other` class, which gets only the
+checks every form shares. A row that names no forms applies to every form.
 """
 
 from __future__ import annotations
@@ -29,6 +34,10 @@ BUNDLED_CRITERIA = SKILL_DIR / "references" / "criteria.json"
 NODE_KINDS = {"process", "decision", "io", "verify", "drop", "term"}
 EDGE_KINDS = {"flow", "return", "rework", "join"}
 LOOP_KINDS = {"judgment", "rework", "coordination"}
+CHANGE_KINDS = {"add", "remove", "merge", "emphasize", "dim", "score"}
+SCHEMA_FORMS = {"flow", "panels"}
+FORM_CLASSES = SCHEMA_FORMS | {"other"}
+FRAME_KINDS = {"title", "note", "annotation"}
 ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 NUMBER = (int, float)
 
@@ -62,14 +71,33 @@ def is_number(value: Any) -> bool:
     return isinstance(value, NUMBER) and not isinstance(value, bool)
 
 
+def form_class(doc: dict[str, Any]) -> str:
+    form = doc.get("form")
+    return form if form in SCHEMA_FORMS else "other"
+
+
+def drawn_items(doc: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Every object the figure binds by id: nodes, panel elements, links, and panels."""
+    items: list[tuple[str, dict[str, Any]]] = []
+    for field in ("nodes", "elements", "links", "panels"):
+        for item in doc.get(field, []):
+            if isinstance(item, dict):
+                items.append((field, item))
+    return items
+
+
+def has_box(item: dict[str, Any]) -> bool:
+    return all(is_number(item.get(k)) for k in ("x", "y", "w", "h")) and item["w"] > 0 and item["h"] > 0
+
+
 def check_unique_ids(ctx: Context) -> list[str]:
     problems: list[str] = []
-    seen: set[str] = set()
-    for node in ctx.doc.get("nodes", []):
-        node_id = node.get("id")
-        if node_id in seen:
-            problems.append(f"duplicate node id {node_id!r}")
-        seen.add(node_id)
+    seen: set[Any] = set()
+    for field, item in drawn_items(ctx.doc):
+        item_id = item.get("id")
+        if item_id in seen:
+            problems.append(f"duplicate id {item_id!r} in {field}")
+        seen.add(item_id)
     edges: set[tuple[str, str, str]] = set()
     for edge in ctx.doc.get("edges", []):
         key = (edge.get("from"), edge.get("to"), edge.get("kind"))
@@ -100,6 +128,25 @@ def check_node_fields(ctx: Context) -> list[str]:
             value = node.get(field)
             if is_number(value) and value <= 0:
                 problems.append(f"{node_id}: {field} must be positive")
+    return problems
+
+
+def check_other_node_fields(ctx: Context) -> list[str]:
+    nodes = ctx.doc.get("nodes")
+    if not isinstance(nodes, list) or not nodes:
+        return [f"form {ctx.doc.get('form')!r} draws from nodes[]; it is empty"]
+    problems: list[str] = []
+    for index, node in enumerate(nodes):
+        if not isinstance(node, dict):
+            problems.append(f"nodes[{index}] is not an object")
+            continue
+        node_id = node.get("id", f"nodes[{index}]")
+        if not isinstance(node.get("id"), str) or not ID_RE.match(node.get("id", "")):
+            problems.append(f"{node_id}: id must match [A-Za-z0-9_-]+")
+        if not isinstance(node.get("label"), str) or not node.get("label", "").strip():
+            problems.append(f"{node_id}: label is empty")
+        if not has_box(node):
+            problems.append(f"{node_id}: x, y, w, h must be numbers with positive w and h")
     return problems
 
 
@@ -162,9 +209,9 @@ def check_flat_frame(ctx: Context) -> list[str]:
     problems: list[str] = []
     if "title" in ctx.doc:
         problems.append("figure data carries a title; put it in the prose")
-    for node in ctx.doc.get("nodes", []):
-        if node.get("kind") in {"title", "note", "annotation"}:
-            problems.append(f"{node.get('id')}: {node.get('kind')} nodes belong outside the figure")
+    for field, item in drawn_items(ctx.doc):
+        if item.get("kind") in FRAME_KINDS:
+            problems.append(f"{item.get('id')}: {item.get('kind')} {field} belong outside the figure")
     return problems
 
 
@@ -176,6 +223,87 @@ def check_loop_kinds(ctx: Context) -> list[str]:
             problems.append(f"loop {loop.get('label', '')}: kind {kind!r} not in {sorted(LOOP_KINDS)}")
         if len(loop.get("path", [])) < 2:
             problems.append(f"loop {loop.get('label', kind)}: path needs at least two nodes")
+    return problems
+
+
+def check_panels(ctx: Context) -> list[str]:
+    problems: list[str] = []
+    elements = ctx.doc.get("elements")
+    panels = ctx.doc.get("panels")
+    if not isinstance(elements, list) or not elements:
+        problems.append("elements[] is empty; draw one example data set shared by every panel")
+        elements = []
+    if not isinstance(panels, list) or len(panels) < 2:
+        problems.append("panels[] needs at least two panels; one stage is not a sequence of states")
+        panels = panels if isinstance(panels, list) else []
+    known = set()
+    for index, element in enumerate(elements):
+        element_id = element.get("id", f"elements[{index}]") if isinstance(element, dict) else f"elements[{index}]"
+        if not isinstance(element, dict) or not isinstance(element.get("id"), str) or not ID_RE.match(element["id"]):
+            problems.append(f"{element_id}: id must match [A-Za-z0-9_-]+")
+            continue
+        known.add(element["id"])
+        for field in ("kind", "label"):
+            if not isinstance(element.get(field), str) or not element.get(field, "").strip():
+                problems.append(f"{element_id}: {field} is empty")
+        if not has_box(element):
+            problems.append(f"{element_id}: x, y, w, h must be numbers with positive w and h")
+    for index, link in enumerate(ctx.doc.get("links", [])):
+        link_id = link.get("id", f"links[{index}]") if isinstance(link, dict) else f"links[{index}]"
+        if not isinstance(link, dict) or not isinstance(link.get("id"), str) or not ID_RE.match(link["id"]):
+            problems.append(f"{link_id}: id must match [A-Za-z0-9_-]+")
+            continue
+        for side in ("from", "to"):
+            if link.get(side) not in known:
+                problems.append(f"link {link_id}: unknown {side} element {link.get(side)!r}")
+        known.add(link["id"])
+    for index, panel in enumerate(panels):
+        if not isinstance(panel, dict):
+            problems.append(f"panels[{index}] is not an object")
+            continue
+        panel_id = panel.get("id", f"panels[{index}]")
+        if not isinstance(panel.get("id"), str) or not ID_RE.match(panel.get("id", "")):
+            problems.append(f"{panel_id}: id must match [A-Za-z0-9_-]+")
+        if not isinstance(panel.get("label"), str) or not panel.get("label", "").strip():
+            problems.append(f"{panel_id}: label (the stage) is empty")
+        if not has_box(panel):
+            problems.append(f"{panel_id}: x, y, w, h must be numbers with positive w and h")
+        changes = panel.get("changes")
+        if not isinstance(changes, list) or not changes:
+            problems.append(f"{panel_id}: changes[] is empty; a panel that changes nothing is not a stage of this figure")
+            continue
+        for change in changes:
+            if not isinstance(change, dict):
+                problems.append(f"{panel_id}: a change is not an object")
+                continue
+            if change.get("target") not in known:
+                problems.append(f"{panel_id}: change target {change.get('target')!r} is no element or link id")
+            if change.get("change") not in CHANGE_KINDS:
+                problems.append(f"{panel_id}: change {change.get('change')!r} not in {sorted(CHANGE_KINDS)}")
+    return problems
+
+
+def check_panel_bounds(ctx: Context) -> list[str]:
+    problems: list[str] = []
+    canvas = ctx.doc.get("canvas", {})
+    width, height = canvas.get("width"), canvas.get("height")
+    if not is_number(width) or not is_number(height) or width <= 0 or height <= 0:
+        return ["canvas.width and canvas.height must be positive numbers"]
+    panels = [p for p in ctx.doc.get("panels", []) if isinstance(p, dict) and has_box(p)]
+    for panel in panels:
+        x, y, w, h = (panel[k] for k in ("x", "y", "w", "h"))
+        if x < 0 or y < 0 or x + w > width or y + h > height:
+            problems.append(f"panel {panel.get('id')}: box ({x},{y},{w},{h}) leaves canvas {width}x{height}")
+    for element in ctx.doc.get("elements", []):
+        if not isinstance(element, dict) or not has_box(element):
+            continue
+        x, y, w, h = (element[k] for k in ("x", "y", "w", "h"))
+        for panel in panels:
+            if x < 0 or y < 0 or x + w > panel["w"] or y + h > panel["h"]:
+                problems.append(
+                    f"element {element.get('id')}: box ({x},{y},{w},{h}) in panel coordinates leaves panel "
+                    f"{panel.get('id')} ({panel['w']}x{panel['h']})"
+                )
     return problems
 
 
@@ -208,21 +336,28 @@ def check_data_binding(ctx: Context) -> list[str]:
     except FileNotFoundError:
         return [f"{ctx.svg}: does not exist"]
     problems: list[str] = []
-    for node_id in nodes_by_id(ctx.doc):
-        if f'data-node="{node_id}"' not in text and f'id="node-{node_id}"' not in text:
-            problems.append(f"{node_id}: not bound in the SVG (data-node or id=node-<id>)")
+    for field, item in drawn_items(ctx.doc):
+        item_id = item.get("id")
+        if field == "panels":
+            if f'data-panel="{item_id}"' not in text:
+                problems.append(f"panel {item_id}: not bound in the SVG (data-panel)")
+        elif f'data-node="{item_id}"' not in text and f'id="node-{item_id}"' not in text:
+            problems.append(f"{item_id}: not bound in the SVG (data-node or id=node-<id>)")
     return problems
 
 
 CHECKS: dict[str, Callable[[Context], list[str]]] = {
     "data.unique-ids": check_unique_ids,
     "data.node-fields": check_node_fields,
+    "data.other-node-fields": check_other_node_fields,
     "data.edge-endpoints": check_edge_endpoints,
     "data.edge-kinds": check_edge_kinds,
     "data.bounds": check_bounds,
     "data.branch-labels": check_branch_labels,
     "data.flat-frame": check_flat_frame,
     "data.loop-kinds": check_loop_kinds,
+    "data.panels": check_panels,
+    "data.panel-bounds": check_panel_bounds,
     "render.png-width": check_png_width,
     "render.data-binding": check_data_binding,
 }
@@ -259,6 +394,11 @@ def load_criteria(extra: Path | None) -> list[dict[str, Any]]:
                 raise InputError(f"criterion {row_id!r}: missing {key}")
         if row["severity"] not in SEVERITIES:
             raise InputError(f"criterion {row_id!r}: severity {row['severity']!r} not in {sorted(SEVERITIES)}")
+        forms = row.get("forms")
+        if forms is not None and (
+            not isinstance(forms, list) or not forms or any(form not in FORM_CLASSES for form in forms)
+        ):
+            raise InputError(f"criterion {row_id!r}: forms must be a non-empty list of {sorted(FORM_CLASSES)}")
         check = row["check"]
         if check.startswith("auto:"):
             name = check[len("auto:") :]
@@ -285,6 +425,12 @@ def main() -> int:
             raise InputError(f"{args.figure}: expected an object")
         if not str(doc.get("question", "")).strip():
             raise InputError(f"{args.figure}: question is empty")
+        for field in ("form", "form_reason"):
+            if not isinstance(doc.get(field), str) or not doc[field].strip():
+                raise InputError(
+                    f"{args.figure}: {field} is empty; choose the figure form from the question first "
+                    "(SKILL.md procedure step 2) and say why it answers the question"
+                )
         criteria = load_criteria(args.criteria)
         ctx = Context(doc=doc, png=args.png, svg=args.svg, min_width=args.min_width)
     except InputError as exc:
@@ -292,7 +438,11 @@ def main() -> int:
         return 2
 
     blocked = 0
+    cls = form_class(doc)
+    print(f"FORM   {doc['form']} (checked as {cls})")
     for row in criteria:
+        if "forms" in row and cls not in row["forms"]:
+            continue
         check = row["check"]
         if check.startswith("manual:"):
             print(f"MANUAL {row['id']:<24} [{row['severity']}] {row['description']} (evidence: {row['evidence']})")

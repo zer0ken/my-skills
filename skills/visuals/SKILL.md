@@ -2,7 +2,7 @@
 name: visuals
 description: Apply the user's visual preferences to HTML, UI, data charts, diagrams, slides, and other visual materials; read it before making any data chart. Use ztd-charts for data charts and hand-positioned SVG for structural diagrams, with a light theme, readable fonts, and interaction where possible.
 metadata:
-  version: "1.10.0"
+  version: "1.10.1"
 ---
 
 # Visual materials
@@ -30,7 +30,7 @@ Use `ztd-charts` for data charts. Read the installed `~/.agents/skills/ztd-chart
 
 Flows run left to right and top to bottom. Draw arrows as smooth curves without crossings. Show only one unavoidable return path, with a dashed line. ERDs also follow the latest curved-line instruction: connect relationships at the referenced column's row and show multiplicity as `1` and `N`, never `0..*`.
 
-Use short labels to identify what shapes, colors, bars, and points represent; do not convey meaning through color alone. Do not put titles, subtitles, explanatory sentences, or annotation boxes inside a figure; the PR change visual below is the one exception. Put numbering, captions, and explanations in the surrounding prose. Diagram-label rules do not apply to decorative abstract graphics.
+Use short labels to identify what shapes, colors, bars, and points represent; do not convey meaning through color alone. Do not put titles, subtitles, explanatory sentences, or annotation boxes inside a figure; the PR change visual below is one exception, and the stage labels and short change notes of an explain panels figure (`~/.agents/skills/explain/SKILL.md`) are the other. Put numbering, captions, and explanations in the surrounding prose. Diagram-label rules do not apply to decorative abstract graphics.
 
 ## Structural visualization
 

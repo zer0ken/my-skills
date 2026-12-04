@@ -1,0 +1,51 @@
+{
+  "question": "What does one search request do to the graph, stage by stage?",
+  "form": "panels",
+  "form_reason": "The question asks what each stage does to the data, not who acts next; one example graph redrawn per stage shows what each stage selects, adds, and reorders.",
+  "canvas": {"width": 1260, "height": 380},
+  "elements": [
+    {"id": "q", "kind": "query", "label": "질의: HBM 공급", "x": 20, "y": 20, "w": 150, "h": 36},
+    {"id": "i1", "kind": "information", "label": "HBM 매출 증가", "x": 40, "y": 110, "w": 150, "h": 36},
+    {"id": "i2", "kind": "information", "label": "공급 계약 체결", "x": 220, "y": 110, "w": 150, "h": 36},
+    {"id": "i3", "kind": "information", "label": "납기 지연 우려", "x": 220, "y": 230, "w": 150, "h": 36},
+    {"id": "e1", "kind": "entity", "label": "가온전자", "x": 40, "y": 230, "w": 120, "h": 36},
+    {"id": "h1", "kind": "hypq", "label": "납기가 늦어질 회사는?", "x": 200, "y": 300, "w": 180, "h": 32}
+  ],
+  "links": [
+    {"id": "l1", "from": "i1", "to": "i2", "kind": "relation", "label": "0.45"},
+    {"id": "l2", "from": "i2", "to": "i3", "kind": "relation", "label": "0.25"},
+    {"id": "l3", "from": "i1", "to": "e1", "kind": "mention", "label": ""},
+    {"id": "l4", "from": "i3", "to": "h1", "kind": "question-of", "label": ""}
+  ],
+  "panels": [
+    {
+      "id": "seed",
+      "label": "① seed",
+      "x": 0, "y": 0, "w": 400, "h": 360,
+      "changes": [
+        {"target": "i1", "change": "emphasize", "note": "벡터 1위"},
+        {"target": "i2", "change": "emphasize", "note": "키워드 1위"},
+        {"target": "i3", "change": "dim", "note": ""}
+      ]
+    },
+    {
+      "id": "expand",
+      "label": "② 관계 확장",
+      "x": 430, "y": 0, "w": 400, "h": 360,
+      "changes": [
+        {"target": "l2", "change": "emphasize", "note": "관계를 따라 도달"},
+        {"target": "i3", "change": "add", "note": "후보에 추가"}
+      ]
+    },
+    {
+      "id": "rerank",
+      "label": "③ 재순위",
+      "x": 860, "y": 0, "w": 400, "h": 360,
+      "changes": [
+        {"target": "i2", "change": "score", "note": "1위"},
+        {"target": "i1", "change": "score", "note": "2위"},
+        {"target": "i3", "change": "score", "note": "3위"}
+      ]
+    }
+  ]
+}

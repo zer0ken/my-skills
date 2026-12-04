@@ -1,22 +1,46 @@
 [
   {
+    "id": "form.fits-question",
+    "check": "manual:form.fits-question",
+    "severity": "block",
+    "description": "The form answers the question: flow only when the question is about control (who acts next, branches, retries); panels when it is about what the process does to data.",
+    "evidence": "quote the question, name the form and the row of the form table it matched, and why flow does or does not answer it"
+  },
+  {
     "id": "data.unique-ids",
     "check": "auto:data.unique-ids",
     "severity": "block",
-    "description": "Node ids and edge triples are unique.",
+    "description": "Ids of nodes, panel elements, links, and panels are unique, and edge triples are unique.",
     "evidence": "check-figure.py output"
   },
   {
     "id": "data.node-fields",
     "check": "auto:data.node-fields",
     "severity": "block",
+    "forms": [
+      "flow"
+    ],
     "description": "Every node has id, a valid kind, a label, a contract, and a positive box.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.other-node-fields",
+    "check": "auto:data.other-node-fields",
+    "severity": "block",
+    "forms": [
+      "other"
+    ],
+    "description": "A form without its own schema draws from nodes[], each with an id, a label, and a positive box; kind is free.",
     "evidence": "check-figure.py output"
   },
   {
     "id": "data.edge-endpoints",
     "check": "auto:data.edge-endpoints",
     "severity": "block",
+    "forms": [
+      "flow",
+      "other"
+    ],
     "description": "Every edge and loop references existing node ids.",
     "evidence": "check-figure.py output"
   },
@@ -24,6 +48,9 @@
     "id": "data.edge-kinds",
     "check": "auto:data.edge-kinds",
     "severity": "block",
+    "forms": [
+      "flow"
+    ],
     "description": "Edge kinds are known and at most one return edge exists.",
     "evidence": "check-figure.py output"
   },
@@ -31,6 +58,10 @@
     "id": "data.bounds",
     "check": "auto:data.bounds",
     "severity": "warn",
+    "forms": [
+      "flow",
+      "other"
+    ],
     "description": "Node boxes lie inside the canvas.",
     "evidence": "check-figure.py output"
   },
@@ -38,6 +69,9 @@
     "id": "data.branch-labels",
     "check": "auto:data.branch-labels",
     "severity": "block",
+    "forms": [
+      "flow"
+    ],
     "description": "Every outgoing edge of a decision node carries a label.",
     "evidence": "check-figure.py output"
   },
@@ -45,14 +79,37 @@
     "id": "data.flat-frame",
     "check": "auto:data.flat-frame",
     "severity": "block",
-    "description": "No title or note node and no title field inside the figure data.",
+    "description": "No figure title and no title, note, or annotation item inside the figure data; panel stage labels and change notes are allowed.",
     "evidence": "check-figure.py output"
   },
   {
     "id": "data.loop-kinds",
     "check": "auto:data.loop-kinds",
     "severity": "block",
+    "forms": [
+      "flow"
+    ],
     "description": "Loop kinds are known and each loop path has at least two nodes.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.panels",
+    "check": "auto:data.panels",
+    "severity": "block",
+    "forms": [
+      "panels"
+    ],
+    "description": "One example data set (elements, links) is shared by two or more panels, and every panel names the stage and at least one change to a known element or link with a known change kind.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.panel-bounds",
+    "check": "auto:data.panel-bounds",
+    "severity": "block",
+    "forms": [
+      "panels"
+    ],
+    "description": "Panels lie inside the canvas, and every element box, in panel coordinates, lies inside every panel.",
     "evidence": "check-figure.py output"
   },
   {
@@ -66,7 +123,7 @@
     "id": "render.data-binding",
     "check": "auto:render.data-binding",
     "severity": "block",
-    "description": "Every node id appears as data-node or id=node-<id> in the SVG.",
+    "description": "Every node, element, and link id appears as data-node or id=node-<id>, and every panel id as data-panel, in the SVG.",
     "evidence": "check-figure.py --svg output"
   },
   {
@@ -87,7 +144,11 @@
     "id": "content.contracts",
     "check": "manual:content.contracts",
     "severity": "block",
-    "description": "Each node states what runs it, what it writes, which judgment it makes, and how often it runs.",
+    "forms": [
+      "flow",
+      "other"
+    ],
+    "description": "Each node states what runs it, what it writes, which judgment it makes, and how often it runs (flow), or what the component owns (other forms).",
     "evidence": "state which nodes intentionally omit a field and why"
   },
   {
@@ -108,7 +169,7 @@
     "id": "interaction.node-select",
     "check": "manual:interaction.node-select",
     "severity": "block",
-    "description": "Selecting a node opens its contract and dims unrelated edges; branch filters exist when there are branches.",
+    "description": "Selecting an element opens its contract or change note. In flow, unrelated edges dim and branch filters exist when there are branches; in panels, the same element highlights in every panel.",
     "evidence": "describe the interaction you exercised, or that the surface cannot host it"
   }
 ]
