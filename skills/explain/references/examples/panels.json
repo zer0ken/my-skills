@@ -34,7 +34,7 @@
       "x": 430, "y": 0, "w": 400, "h": 360,
       "changes": [
         {"target": "l2", "change": "emphasize", "note": "관계를 따라 도달"},
-        {"target": "i3", "change": "add", "note": "후보에 추가"}
+        {"target": "i3", "change": "emphasize", "note": "후보에 추가"}
       ]
     },
     {

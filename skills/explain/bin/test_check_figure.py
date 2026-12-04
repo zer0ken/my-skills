@@ -77,6 +77,21 @@ class FormTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("change target 'ghost'", result.stdout)
 
+    def test_change_after_remove_fails(self) -> None:
+        doc = load("panels")
+        doc["panels"][0]["changes"].append({"target": "h1", "change": "remove", "note": ""})
+        doc["panels"][2]["changes"].append({"target": "h1", "change": "emphasize", "note": ""})
+        result = run(doc)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("rerank: change to 'h1', which an earlier panel removed", result.stdout)
+
+    def test_add_after_earlier_change_fails(self) -> None:
+        doc = load("panels")
+        doc["panels"][1]["changes"][1]["change"] = "add"
+        result = run(doc)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("expand: adds 'i3'", result.stdout)
+
     def test_single_panel_fails(self) -> None:
         doc = load("panels")
         doc["panels"] = doc["panels"][:1]

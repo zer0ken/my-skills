@@ -99,7 +99,7 @@
     "forms": [
       "panels"
     ],
-    "description": "One example data set (elements, links) is shared by two or more panels, and every panel names the stage and at least one change to a known element or link with a known change kind.",
+    "description": "One example data set (elements, links) is shared by two or more panels, and every panel names the stage and at least one change to a known element or link with a known change kind; no panel changes a target an earlier panel removed, and no panel adds a target an earlier panel showed.",
     "evidence": "check-figure.py output"
   },
   {

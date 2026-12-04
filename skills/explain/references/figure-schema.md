@@ -69,9 +69,11 @@ The same small example data set is drawn in every panel at the same positions, a
 | `elements[]` | Non-empty. The example data objects (records, nodes of the data graph, tokens), each with `id`, free `kind` (the data's own type, such as `information`, `entity`, `hypq`), `label`, and a positive box in panel coordinates that fits inside every panel. |
 | `links[]` | Relations between elements, each with `id`, `from`, `to` (element ids), free `kind`, and `label` (a real value such as a score, or empty). |
 | `panels[]` | Two or more, in reading order. Each has `id`, `label` (stage number and name), a box inside the canvas, and a non-empty `changes[]`. |
-| `changes[].target` | An element or link id. An element that appears only from some stage on is still listed in `elements[]` and gets `add` in that stage. |
+| `changes[].target` | An element or link id. An element or link that exists only from some stage on is still listed in `elements[]` or `links[]` and gets `add` in that stage. |
 | `changes[].change` | `add`, `remove`, `merge`, `emphasize`, `dim`, or `score`. |
 | `changes[].note` | Short label drawn next to the target, such as `벡터 1위` or a threshold; empty when the change speaks for itself. |
+
+A panel draws the state after its stage. `add`, `remove`, and `merge` change which elements and links exist, so they carry into every later panel: a target with `add` is absent before that panel, and a target with `remove`, or the absorbed side of a `merge`, is absent after it. `emphasize`, `dim`, and `score` describe only their own panel; a later panel that keeps the emphasis or the score names it again.
 
 ## Other forms
 

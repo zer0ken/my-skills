@@ -257,6 +257,8 @@ def check_panels(ctx: Context) -> list[str]:
             if link.get(side) not in known:
                 problems.append(f"link {link_id}: unknown {side} element {link.get(side)!r}")
         known.add(link["id"])
+    touched: set[Any] = set()
+    removed: set[Any] = set()
     for index, panel in enumerate(panels):
         if not isinstance(panel, dict):
             problems.append(f"panels[{index}] is not an object")
@@ -276,10 +278,20 @@ def check_panels(ctx: Context) -> list[str]:
             if not isinstance(change, dict):
                 problems.append(f"{panel_id}: a change is not an object")
                 continue
-            if change.get("target") not in known:
+            target = change.get("target")
+            if target in removed:
+                problems.append(f"{panel_id}: change to {target!r}, which an earlier panel removed")
+            if change.get("change") == "add" and target in touched:
+                problems.append(f"{panel_id}: adds {target!r}, which an earlier panel already showed changing")
+            if target not in known:
                 problems.append(f"{panel_id}: change target {change.get('target')!r} is no element or link id")
             if change.get("change") not in CHANGE_KINDS:
                 problems.append(f"{panel_id}: change {change.get('change')!r} not in {sorted(CHANGE_KINDS)}")
+        for change in changes:
+            if isinstance(change, dict):
+                touched.add(change.get("target"))
+                if change.get("change") == "remove":
+                    removed.add(change.get("target"))
     return problems
 
 
