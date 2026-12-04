@@ -3,8 +3,15 @@
     "id": "form.fits-question",
     "check": "manual:form.fits-question",
     "severity": "block",
-    "description": "The form answers the question: flow only when the question is about control (who acts next, branches, retries); panels when it is about what the process does to data.",
+    "description": "The form answers the question: flow only when the question is about control (who acts next, branches, retries); the example data with the stages on it (overlay or panels) when it is about what the process does to data.",
     "evidence": "quote the question, name the form and the row of the form table it matched, and why flow does or does not answer it"
+  },
+  {
+    "id": "form.composition",
+    "check": "manual:form.composition",
+    "severity": "block",
+    "description": "Placement follows the structure of the thing explained; a reference figure contributed only visual vocabulary (shapes, line styles, emphasis, palette), not its panel count, grid, or placement.",
+    "evidence": "name the structure the placement follows and what, if anything, came from a reference figure"
   },
   {
     "id": "data.unique-ids",
@@ -31,6 +38,16 @@
       "other"
     ],
     "description": "A form without its own schema draws from nodes[], each with an id, a label, and a positive box; kind is free.",
+    "evidence": "check-figure.py output"
+  },
+  {
+    "id": "data.steps",
+    "check": "auto:data.steps",
+    "severity": "block",
+    "forms": [
+      "other"
+    ],
+    "description": "Optional steps[] have unique ids, a stage label, and non-empty targets that name node or edge ids.",
     "evidence": "check-figure.py output"
   },
   {

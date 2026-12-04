@@ -68,7 +68,7 @@ class FormTest(unittest.TestCase):
         doc["panels"][1]["changes"] = []
         result = run(doc)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("expand: changes[] is empty", result.stdout)
+        self.assertIn("entity: changes[] is empty", result.stdout)
 
     def test_panel_change_to_unknown_target_fails(self) -> None:
         doc = load("panels")
@@ -79,18 +79,18 @@ class FormTest(unittest.TestCase):
 
     def test_change_after_remove_fails(self) -> None:
         doc = load("panels")
-        doc["panels"][0]["changes"].append({"target": "h1", "change": "remove", "note": ""})
-        doc["panels"][2]["changes"].append({"target": "h1", "change": "emphasize", "note": ""})
+        doc["panels"][1]["changes"].append({"target": "i3", "change": "remove", "note": ""})
+        doc["panels"][2]["changes"].append({"target": "i3", "change": "emphasize", "note": ""})
         result = run(doc)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("rerank: change to 'h1', which an earlier panel removed", result.stdout)
+        self.assertIn("relate: change to 'i3', which an earlier panel removed", result.stdout)
 
     def test_add_after_earlier_change_fails(self) -> None:
         doc = load("panels")
-        doc["panels"][1]["changes"][1]["change"] = "add"
+        doc["panels"][0]["changes"].append({"target": "e1", "change": "emphasize", "note": ""})
         result = run(doc)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("expand: adds 'i3'", result.stdout)
+        self.assertIn("entity: adds 'e1'", result.stdout)
 
     def test_single_panel_fails(self) -> None:
         doc = load("panels")
@@ -102,7 +102,7 @@ class FormTest(unittest.TestCase):
         doc["elements"][0]["x"] = 390
         result = run(doc)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("element q:", result.stdout)
+        self.assertIn("element i1:", result.stdout)
 
     def test_other_form_uses_free_node_kinds(self) -> None:
         doc = load("flow")
@@ -117,6 +117,27 @@ class FormTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("checked as other", result.stdout)
 
+    def overlay(self) -> dict:
+        doc = load("flow")
+        doc["form"] = "overlay"
+        doc["form_reason"] = "The stages read and score the same data, so one picture carries them."
+        doc["loops"] = []
+        doc["edges"][1]["id"] = "e-items-gate"
+        doc["steps"] = [{"id": "s1", "label": "① 판정", "targets": ["gate", "e-items-gate"]}]
+        return doc
+
+    def test_overlay_steps_pass(self) -> None:
+        result = run(self.overlay())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS   data.steps", result.stdout)
+
+    def test_overlay_step_unknown_target_fails(self) -> None:
+        doc = self.overlay()
+        doc["steps"][0]["targets"].append("ghost")
+        result = run(doc)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("s1: target 'ghost'", result.stdout)
+
     def test_svg_binding_needs_data_panel(self) -> None:
         doc = load("panels")
         nodes = "".join(f'<g data-node="{item["id"]}"/>' for item in doc["elements"] + doc["links"])
@@ -126,7 +147,7 @@ class FormTest(unittest.TestCase):
             svg.write_text(f"<svg>{nodes}{panels}</svg>", encoding="utf-8")
             result = run(copy.deepcopy(doc), "--svg", str(svg))
         self.assertEqual(result.returncode, 1)
-        self.assertIn("panel rerank: not bound", result.stdout)
+        self.assertIn("panel hypq: not bound", result.stdout)
 
 
 if __name__ == "__main__":

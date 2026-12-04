@@ -150,6 +150,33 @@ def check_other_node_fields(ctx: Context) -> list[str]:
     return problems
 
 
+def check_steps(ctx: Context) -> list[str]:
+    steps = ctx.doc.get("steps", [])
+    if not isinstance(steps, list):
+        return ["steps must be a list"]
+    known = set(nodes_by_id(ctx.doc)) | {e.get("id") for e in ctx.doc.get("edges", []) if isinstance(e, dict) and e.get("id")}
+    problems: list[str] = []
+    seen: set[Any] = set()
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict):
+            problems.append(f"steps[{index}] is not an object")
+            continue
+        step_id = step.get("id", f"steps[{index}]")
+        if not isinstance(step.get("id"), str) or not ID_RE.match(step.get("id", "")) or step_id in seen:
+            problems.append(f"{step_id}: id must be unique and match [A-Za-z0-9_-]+")
+        seen.add(step_id)
+        if not isinstance(step.get("label"), str) or not step.get("label", "").strip():
+            problems.append(f"{step_id}: label (the stage) is empty")
+        targets = step.get("targets")
+        if not isinstance(targets, list) or not targets:
+            problems.append(f"{step_id}: targets is empty; a step highlights the elements it touches")
+            continue
+        for target in targets:
+            if target not in known:
+                problems.append(f"{step_id}: target {target!r} is no node or edge id")
+    return problems
+
+
 def check_edge_endpoints(ctx: Context) -> list[str]:
     problems: list[str] = []
     known = nodes_by_id(ctx.doc)
@@ -362,6 +389,7 @@ CHECKS: dict[str, Callable[[Context], list[str]]] = {
     "data.unique-ids": check_unique_ids,
     "data.node-fields": check_node_fields,
     "data.other-node-fields": check_other_node_fields,
+    "data.steps": check_steps,
     "data.edge-endpoints": check_edge_endpoints,
     "data.edge-kinds": check_edge_kinds,
     "data.bounds": check_bounds,

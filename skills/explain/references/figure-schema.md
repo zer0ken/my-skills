@@ -51,15 +51,15 @@ The same small example data set is drawn in every panel at the same positions, a
 
 ```json
 {
-  "question": "What does one search request do to the graph, stage by stage?",
+  "question": "What does loading one batch of documents do to the graph, stage by stage?",
   "form": "panels",
-  "form_reason": "The question asks what each stage does to the data, not who acts next.",
-  "canvas": {"width": 1260, "height": 380},
+  "form_reason": "Each stage changes which data exist, so one picture cannot hold every state.",
+  "canvas": {"width": 1690, "height": 380},
   "elements": [{"id": "i1", "kind": "information", "label": "HBM 매출 증가", "x": 40, "y": 110, "w": 150, "h": 36}],
   "links": [{"id": "l1", "from": "i1", "to": "i2", "kind": "relation", "label": "0.45"}],
   "panels": [
-    {"id": "seed", "label": "① seed", "x": 0, "y": 0, "w": 400, "h": 360,
-     "changes": [{"target": "i1", "change": "emphasize", "note": "벡터 1위"}]}
+    {"id": "extract", "label": "① 정보 추출", "x": 0, "y": 0, "w": 400, "h": 360,
+     "changes": [{"target": "i1", "change": "add", "note": "문장에서 추출"}]}
   ]
 }
 ```
@@ -77,4 +77,10 @@ A panel draws the state after its stage. `add`, `remove`, and `merge` change whi
 
 ## Other forms
 
-Any other `form` name (for example `structure` for components and ownership, `sequence` for messages between participants) is checked as `other`: `nodes[]` with `id`, free `kind`, `label`, and a positive box inside the canvas, and optional `edges[]` between existing node ids with a free `kind` and a `label` naming the relation. Only the checks every form shares apply; state in the delivery message how the drawing follows the form's own convention.
+Any other `form` name (for example `overlay` for stages drawn on one shared picture of the data, `structure` for components and ownership, `sequence` for messages between participants) is checked as `other`: `nodes[]` with `id`, free `kind`, `label`, and a positive box inside the canvas, and optional `edges[]` between existing node ids with a free `kind`, a `label` naming the relation, and an optional `id`. Only the checks every form shares apply; state in the delivery message how the drawing follows the form's own convention.
+
+A figure whose stages are drawn on the same picture lists them in optional `steps[]`, in order, each with `id`, `label` (stage number and name), and non-empty `targets` naming the node and edge ids the stage touches; the step controls highlight exactly those targets.
+
+```json
+"steps": [{"id": "seed", "label": "① seed", "targets": ["idx-vector", "i1", "i2"]}]
+```
