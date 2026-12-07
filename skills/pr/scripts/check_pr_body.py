@@ -9,7 +9,8 @@ a summary of `-` bullets (sub-bullets indented two spaces) of at most 10 lines w
 checkbox, and then only `<details>` sections, each opening with `<summary><h3>name</h3></summary>` and
 written in HTML with no Markdown syntax, and two consecutive sections separated by exactly one blank line
 with no `---` line. Anything else outside `<details>`, such as a bare `## heading`, is a violation,
-because every detail section is folded.
+because every detail section is folded. A `참고 문헌` section, present only when the change's method came from
+an outside source, is a list whose every top-level `<li>` entry links its source with `<a href="http...">`.
 
 Usage: check_pr_body.py BODY.md [--json RECEIPT.json]
 Prints one `path:line: RULE message` per violation and exits 1 when there is any, 0 otherwise. The receipt
@@ -37,7 +38,10 @@ REFERENCE = re.compile(rf"^(Closes {ISSUE}(\. Closes {ISSUE})*\.?|Refs {ISSUE}(,
 BULLET = re.compile(r"^(  )?- \S")
 # The gap between two `<details>` sections: one blank line. The `<h3>` summaries already mark the sections.
 SEPARATOR = [""]
-SUMMARY_TAG = re.compile(r"^<summary><h3>[^<]+</h3></summary>$")
+SUMMARY_TAG = re.compile(r"^<summary><h3>([^<]+)</h3></summary>$")
+# The references section of SKILL.md References: one top-level <li> per change that took its method from a source.
+REFERENCES_TITLE = "참고 문헌"
+SOURCE_LINK = re.compile(r'<a href="https?://')
 # Markdown syntax that GitHub leaves literal inside an HTML block (SKILL.md Details).
 MARKDOWN_IN_HTML = [
     (re.compile(r"^\s*#{1,6} "), "Markdown heading"),
@@ -74,6 +78,31 @@ def check_visual(lines: Sequence[str], roots: Sequence[Path]) -> list[tuple[int,
     return violations
 
 
+def check_references(section: Sequence[tuple[int, str]]) -> list[tuple[int, str, str]]:
+    """Violations of a references section given as (1-based line, text) pairs: every top-level <li> entry, which
+    may span lines and hold nested lists, links its source, so a reviewer can open what the entry quotes."""
+    entries: list[tuple[int, str]] = []
+    depth = 0
+    for number, line in section:
+        for token in re.finditer(r"</?(ol|ul)\b[^>]*>|<li\b", line):
+            text = token.group(0)
+            if text.startswith("<li"):
+                if depth == 1:
+                    entries.append((number, ""))
+            elif text.startswith("</"):
+                depth -= 1
+            else:
+                depth += 1
+        if entries:
+            entries[-1] = (entries[-1][0], entries[-1][1] + line)
+    if not entries:
+        return [(section[0][0] if section else 0, "REFERENCES", "list each change that took its method from a "
+                 "source as an <li> in <ol>; drop the section when no outside source informed the change")]
+    return [(number, "REFERENCES", "link the source this entry quotes with <a href=\"https://...\"> to the exact "
+             "section, page, or commit permalink, so a reviewer can open it and find the quoted sentence")
+            for number, text in entries if not SOURCE_LINK.search(text)]
+
+
 def check(lines: Sequence[str], roots: Sequence[Path] = (Path("."),)) -> list[tuple[int, str, str]]:
     """Violations of the body format as (1-based line, rule, message)."""
     violations = check_visual(lines, roots)
@@ -104,6 +133,7 @@ def check(lines: Sequence[str], roots: Sequence[Path] = (Path("."),)) -> list[tu
                            f"the summary has {at - summary_start} lines; at most {SUMMARY_MAX_LINES}"))
     in_details = in_pre = outside = False
     expect_summary = False
+    references: list[tuple[int, str]] | None = None  # lines of the open references section
     gap_start: int | None = None  # index after the last `</details>`, while outside a section
     for index in range(at, len(lines)):
         line, number = lines[index], index + 1
@@ -130,16 +160,24 @@ def check(lines: Sequence[str], roots: Sequence[Path] = (Path("."),)) -> list[tu
             continue
         if expect_summary:
             expect_summary = False
-            if not SUMMARY_TAG.match(line.strip()):
+            title = SUMMARY_TAG.match(line.strip())
+            if title and title[1].strip() == REFERENCES_TITLE:
+                references = []
+            if not title:
                 violations.append((number, "DETAILS", "open a section with <summary><h3>name</h3></summary>: a "
                                    "plain-text summary renders as a small fold marker, so the section reads as a "
                                    "folded piece of the paragraph above instead of a titled section; write the "
                                    "section's title in <h3>, do not drop the <summary>"))
             continue
         if line.strip() == "</details>":
+            if references is not None:
+                violations.extend(check_references(references or [(number, "")]))
+                references = None
             in_details = in_pre = False
             gap_start = index + 1
             continue
+        if references is not None:
+            references.append((number, line))
         if "<pre" in line:
             in_pre = True
         if not in_pre:

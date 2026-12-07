@@ -27,6 +27,13 @@ Refs #1111, #1112.
 """.splitlines()
 
 
+def skill_references_example() -> list[str]:
+    """The 참고 문헌 example of SKILL.md References, so the skill's own example stays valid."""
+    text = (Path(__file__).resolve().parent.parent / "SKILL.md").read_text()
+    block = text.split("## References", 1)[1].split("```", 2)[1]
+    return block.strip().splitlines()
+
+
 def rules(lines: Sequence[str]) -> list[str]:
     return [rule for _, rule, _ in check(lines)]
 
@@ -99,6 +106,28 @@ class CheckPrBodyTests(unittest.TestCase):
             self.assertEqual([r for _, r, _ in check(body, [Path(root)])], ["VISUAL"])
             (Path(root) / "change.png").write_bytes(b"\x89PNG")
             self.assertEqual(check(body, [Path(root)]), [])
+
+    def test_skill_references_example_passes(self) -> None:
+        example = skill_references_example()
+        self.assertEqual(example[1], "<summary><h3>참고 문헌</h3></summary>")
+        self.assertEqual(check(GOOD + [""] + example), [])
+
+    def test_reference_entry_without_link_is_refused(self) -> None:
+        body = GOOD + ["", "<details>", "<summary><h3>참고 문헌</h3></summary>", "<ol>",
+                       "<li>재시도를 위해 <code>retry</code> 를 추가했습니다. 이 방법은 AWS 문서를 참고했습니다.</li>",
+                       "</ol>", "</details>"]
+        self.assertEqual(check(body)[0][:2], (len(GOOD) + 5, "REFERENCES"))
+
+    def test_multiline_entry_with_nested_list_is_one_entry(self) -> None:
+        body = GOOD + ["", "<details>", "<summary><h3>참고 문헌</h3></summary>", "<ol>",
+                       "<li>재시도 간격을 위해 <code>backoff</code> 를 수정했습니다.", "<ul>",
+                       "<li>출처: <a href=\"https://example.com/backoff#jitter\">문서</a></li>", "</ul></li>",
+                       "<li>로그를 위해 <code>log</code> 를 추가했습니다.</li>", "</ol>", "</details>"]
+        self.assertEqual(check(body), [(len(GOOD) + 9, "REFERENCES", check(body)[0][2])])
+
+    def test_empty_references_section_is_refused(self) -> None:
+        body = GOOD + ["", "<details>", "<summary><h3>참고 문헌</h3></summary>", "<p>없음</p>", "</details>"]
+        self.assertEqual(rules(body), ["REFERENCES"])
 
 
 if __name__ == "__main__":
