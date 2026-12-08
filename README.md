@@ -46,4 +46,4 @@ git clone https://github.com/zer0ken/my-skills.git ~/.agents/my-skills
 ln -s ~/.agents/my-skills/skills/<skill> ~/.agents/skills/<skill>
 ```
 
-Agents that read `~/.agents/skills` directly (Codex, pi, Hermes) see every linked skill there and use their own per-skill switches to turn one off. Claude Code reads `~/.claude/skills`, so link `~/.claude/skills/<skill>` to the same source to enable it there. Update with `git -C ~/.agents/my-skills pull`.
+Agents that read `~/.agents/skills` directly (Codex and pi) see every linked skill there and use their own per-skill switches to turn one off. Claude Code reads `~/.claude/skills`, so link `~/.claude/skills/<skill>` to the same source to enable it there. Update with `git -C ~/.agents/my-skills pull`.
