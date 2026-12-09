@@ -12,6 +12,7 @@ Personal agent skills, one source copy per skill under [skills/](skills/). Each 
 - [python-expert](skills/python-expert/SKILL.md) · Python의 타입·모듈 경계·예외·자원 수명을 검토한다.
 - [sql-expert](skills/sql-expert/SKILL.md) · 데이터 모델·질의·인덱스·실행 계획·트랜잭션을 검토한다.
 - [llm-expert](skills/llm-expert/SKILL.md) · LLM 파이프라인의 프롬프트·출력 계약·평가 데이터와 오류를 분석한다.
+- [prompt-review](skills/prompt-review/SKILL.md) · 모델 호출 프롬프트를 측정하거나 커밋하기 전에 조건마다 알려진 방법에 대조해 검토하고 기록을 검사한다.
 - [parallel-expert](skills/parallel-expert/SKILL.md) · 병렬 작업의 의존성·동시성·취소·재시도·복구를 검토한다.
 - [claude-cookbook](skills/claude-cookbook/SKILL.md) · 주제에 맞는 Anthropic Cookbook 예제와 노트북을 찾는다.
 - [openai-cookbook](skills/openai-cookbook/SKILL.md) · 주제에 맞는 OpenAI Cookbook 예제와 노트북을 찾는다.

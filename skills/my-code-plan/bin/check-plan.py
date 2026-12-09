@@ -9,7 +9,9 @@ either a table with the columns node, problem, candidates, chosen, grounds or th
 one line `none: <reason>`, and under `## Known solutions` the survey the plan rests on:
 a `문제 유형:` line and `S<n>: <solution> | <source read> | <support in the target>` lines
 with at least one web URL among the sources, or, inside a my-workflow run, the one line
-`run: <analyze record path>` (see ../SKILL.md). Once a plan-tree row or the survey names a precedent or a
+`run: <analyze record path>` (see ../SKILL.md). Under `## Model-call prompts` the plan writes `none: <reason>`, or one
+`M<n>: <leaf id> | <prompt path or path::SYMBOL>` line per prompt a model call receives that the change writes or
+edits, and that leaf's check runs the prompt-review checker. Once a plan-tree row or the survey names a precedent or a
 convention, `## Precedents` holds one `P<n>: <existing code> | <introducing record read> | <present contract
 and callers checked> | <verdict>` line per precedent, and each such row cites its `P<n>`. The check enforces the structure of
 top-down refinement: every node descends exactly one depth from its parents, a
@@ -70,6 +72,18 @@ PRECEDENT_DONT = (
     "Do not satisfy it by deleting the word precedent from the node, writing a commit id you did not read, or calling"
     " a defect of existing code a limitation; read the introducing record, check it, and write the verdict it supports."
 )
+PROMPT_WHY = (
+    "A prompt that a model call receives is code whose review is the prompt-review skill: on 2026-12-09 a gate prompt"
+    " that bundled several conditions per verdict and inverted one went through six wording-only measurement rounds"
+    " without anyone reading it against the method its research had found, and the user said \"프롬프팅도 ... 안"
+    " 해놓고 자꾸 뭘 질문하냐?\"."
+)
+PROMPT_DONT = (
+    "Do not satisfy it by writing `none:` for a change that edits a prompt, instruction, rubric, or system message"
+    " a model receives, or by naming the checker in a leaf's check without running it; run"
+    " ~/.agents/skills/prompt-review/SKILL.md on the text the leaf writes."
+)
+PROMPT_CHECKER = "check-prompt-review.py"
 PRECEDENT_WORDS = re.compile(r"선례|관행|관례|\bprecedents?\b|\bconventions?\b|existing practice", re.IGNORECASE)
 PRECEDENT_VERDICTS = ("성립", "근거 아님", "결함")
 WEB_URL = re.compile(r"https?://(?!localhost|127\.|0\.0\.0\.0)[^\s|`)>]+")
@@ -155,6 +169,43 @@ def check_algorithms(text, node_ids):
         if not row["grounds"] or row["grounds"] == "-":
             errors.append(f"{where}: no grounds; say why the choice is the cheapest candidate that meets the"
                           " requirement, with its source")
+    return errors
+
+
+def check_prompts(text, rows):
+    """Errors of the `## Model-call prompts` section: a `none: <reason>` line, or `M<n>: <leaf id> | <prompt>`
+    lines whose leaf's check runs the prompt-review checker."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if re.fullmatch(r"##\s+Model-call prompts\s*", line)), None)
+    if start is None:
+        return ["the file has no `## Model-call prompts` heading; list each prompt a model call receives that the"
+                " change writes or edits, or write `none: <reason>`"]
+    body = []
+    for line in lines[start + 1:]:
+        if line.startswith("#"):
+            break
+        if line.strip():
+            body.append(line.strip())
+    if body and body[0].startswith("none:"):
+        if len(body) > 1 or not body[0][len("none:"):].strip():
+            return ["`## Model-call prompts` with `none:` holds that one line with its reason"]
+        return []
+    if not body:
+        return ["`## Model-call prompts` is empty; write `M<n>: <leaf id> | <prompt>` lines or `none: <reason>`"]
+    leaves = {row["id"]: row for row in rows if row["code"] != "-"}
+    errors = []
+    for line in body:
+        match = re.fullmatch(r"M\d+:\s*([^|]+?)\s*\|\s*(.+)", line)
+        if not match:
+            errors.append(f"`{line}` is not `M<n>: <leaf id> | <prompt path or path::SYMBOL>`")
+            continue
+        leaf = leaves.get(match.group(1))
+        if leaf is None:
+            errors.append(f"`{line}`: `{match.group(1)}` is not a leaf of the plan tree; name the leaf that writes"
+                          " the prompt")
+        elif PROMPT_CHECKER not in leaf["check"]:
+            errors.append(f"`{line}`: the check of {leaf['id']} does not run {PROMPT_CHECKER}; make the prompt"
+                          " review the leaf's check")
     return errors
 
 
@@ -375,7 +426,8 @@ def main():
     algorithm_errors = check_algorithms(text, {row["id"] for row in rows or []})
     survey_errors = check_survey(text)
     precedent_errors = check_precedents(text, rows or [])
-    if errors or algorithm_errors or survey_errors or precedent_errors:
+    prompt_errors = check_prompts(text, rows or [])
+    if errors or algorithm_errors or survey_errors or precedent_errors or prompt_errors:
         print(f"my-code-plan: plan {args.plan} is not ready for editing.", file=sys.stderr)
         if errors:
             print(WHY, file=sys.stderr)
@@ -397,6 +449,11 @@ def main():
             for error in precedent_errors:
                 print(f"  - {error}", file=sys.stderr)
             print(PRECEDENT_DONT, file=sys.stderr)
+        if prompt_errors:
+            print(PROMPT_WHY, file=sys.stderr)
+            for error in prompt_errors:
+                print(f"  - {error}", file=sys.stderr)
+            print(PROMPT_DONT, file=sys.stderr)
         return 1
     for path in sorted(set(approved)):
         print(f"approved: {path}")

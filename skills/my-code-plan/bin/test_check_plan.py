@@ -40,6 +40,10 @@ ALGORITHMS = """
 | node | problem | candidates | chosen | grounds |
 | --- | --- | --- | --- | --- |
 | L1 | 1-medoid of m vectors | sum of distances medoid: O(m²·d); nearest to centroid: O(m·d) | nearest to centroid | least sum of squared distances by the centroid identity |
+""" + """
+## Model-call prompts
+
+none: the change calls no model
 """
 
 
@@ -75,7 +79,8 @@ class CheckPlanTest(unittest.TestCase):
         self.assertTrue(out.endswith(check_plan.OK_LINE + "\n"))
 
     def test_none_with_reason_passes(self):
-        code, _, err = self.run_check(TREE + "\n## Algorithms\n\nnone: the change renames a column\n")
+        code, _, err = self.run_check(TREE + "\n## Algorithms\n\nnone: the change renames a column\n"
+                                      + "\n## Model-call prompts\n\nnone: no model call\n")
         self.assertEqual(code, 0, err)
 
     def test_missing_section_fails(self):
@@ -139,6 +144,29 @@ class CheckPlanTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("migrations/0012.sql", out)
 
+    # agent-notion #50 의 응답 계획(PLAN-46-quote-rule.md:37)의 L2: 게이트 판정 지시를 수정하는 잎이 프롬프트 검토 없이 측정만 검사로 삼았다.
+    GATE_ROW = "| L2 | 2 | C1 | Rewrite the evidence item of the gate brief | replay, then four sets x2 judge7 | `centre.sql` | settled |\n"
+    NO_PROMPTS = ALGORITHMS.split("\n## Model-call prompts")[0]
+
+    def assert_prompts_fail(self, text, message):
+        self.assert_fails(text, message, check_plan.PROMPT_WHY, check_plan.PROMPT_DONT)
+
+    def test_missing_prompt_section_fails(self):
+        self.assert_prompts_fail(TREE + self.NO_PROMPTS, "no `## Model-call prompts` heading")
+
+    def test_run_50_gate_leaf_without_review_fails(self):
+        text = TREE + self.GATE_ROW + self.NO_PROMPTS + "\n## Model-call prompts\n\nM1: L2 | agent_notion/answer_gate.md\n"
+        self.assert_prompts_fail(text, "the check of L2 does not run check-prompt-review.py")
+
+    def test_gate_leaf_checked_by_review_passes(self):
+        row = self.GATE_ROW.replace("replay, then", "check-prompt-review.py record, then")
+        text = TREE + row + self.NO_PROMPTS + "\n## Model-call prompts\n\nM1: L2 | agent_notion/answer_gate.md\n"
+        code, _, err = self.run_check(text)
+        self.assertEqual(code, 0, err)
+
+    def test_prompt_line_naming_an_inner_node_fails(self):
+        text = TREE + self.NO_PROMPTS + "\n## Model-call prompts\n\nM1: C1 | gate.md\n"
+        self.assert_prompts_fail(text, "`C1` is not a leaf of the plan tree")
 
     # atlas-overview#55 의 응답 회차 계획(T3-response-2/code-plan.md:20)의 B1 노드: 선례를 들인 PR 을 읽지 않고 근거로 들었다.
     PRECEDENT_ROW = "| L2 | 2 | C1 | Model yes/no classifier (policy.py precedent, issue #278) | unit test | `centre.sql` | settled |\n"
