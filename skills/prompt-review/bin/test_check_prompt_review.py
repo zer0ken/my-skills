@@ -120,6 +120,20 @@ class CheckPromptReviewTest(unittest.TestCase):
         record["conditions"][1]["text"] = "Are the facts supported?"
         self.assert_fails(record, "not a verbatim quote")
 
+    def test_reading_note_on_a_question_line_passes(self):
+        text = PROMPT.replace("question asks?", "question asks? A refusal counts as an answer.")
+        record = record_for(text)
+        record["conditions"].append({"id": "n1", "line": 4, "text": "A refusal counts as an answer.", "field": None,
+                                     "note": True, "atomic": True, "agrees_with_goal": True, "goal_case": GOAL_CASE,
+                                     "method": "M1"})
+        code, _, err = self.run_check(record, text=text)
+        self.assertEqual(code, 0, err)
+
+    def test_condition_line_with_only_a_note_fails(self):
+        record = record_for(PROMPT)
+        record["conditions"][1].update(field=None, note=True)
+        self.assert_fails(record, "line 5 has role `condition` but no condition on it decides an output field")
+
     def test_judge_without_reason_first_fails(self):
         self.assert_fails(record_for(PROMPT, reason_before_verdict=False), "reason before each verdict")
 

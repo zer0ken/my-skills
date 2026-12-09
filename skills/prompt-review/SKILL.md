@@ -3,7 +3,7 @@ name: prompt-review
 description: "Review a model-call prompt (an LLM judge, gate, classifier, grader, extractor, or generation instruction) condition by condition against the known method its research names, record the review tied to the prompt's sha256, and pass the record through the bundled checker. Use before such a prompt is measured, committed, or its measured results are brought to the user for a decision; before another measurement round that changes only its wording; when accepting a worker's prompt; and in every brief that delegates writing or changing one. 모델 호출 프롬프트(판정, 게이트, 분류, 추출, 생성 지시)를 측정하거나 커밋하거나 그 결과로 사용자에게 묻기 전에 사용한다."
 metadata:
   author: hrlee
-  version: "1.0.0"
+  version: "1.1.0"
   domain: llm
   triggers: 프롬프트 검토, 프롬프팅, 판정 지시, 게이트 프롬프트, judge prompt, gate prompt, rubric, checklist, prompt review
 ---
@@ -31,7 +31,7 @@ Address the user in Korean with the neutral technical written-style rule (`~/.ag
 3. Give every non-blank line a role: `task`, `input`, `rule` (how every condition reads the input), `condition` (decides an output field), `output`, `example`, or `other`.
 4. Quote every condition the `rule` and `condition` lines state, verbatim, one entry per requirement. A sentence that joins two requirements ("A 이고 B", "A 나 B 면 실패"), adds an exception, or names several things to check is several conditions. For each condition answer:\
   4.1 `atomic`: does the quote ask exactly one yes/no question? If not, the prompt is split, not the answer.\
-  4.2 `field`: for a judge, the one output field this condition decides. Two conditions in one field mean a 0 cannot name the condition that failed.\
+  4.2 `field`: for a judge, the one output field this condition decides. Two conditions in one field mean a 0 cannot name the condition that failed. A sentence on a question's line that only says how that question reads the input ("계산이 없으면 YES 다") is a reading note: mark it `note: true` with no field, and answer 4.1, 4.3, and 4.4 for it as for any condition.\
   4.3 `goal_case`: an input the goal wants passed, for a fail condition, or failed, for a pass condition, and what this condition decides on it. Pick the case nearest the condition's edge, such as a needed document that also restates a value the question gave.\
   4.4 `agrees_with_goal`: whether the condition decides that case the way the goal does. A condition that fails the goal's own pass case is inverted; rewrite or remove it.
 5. For a judge, set `reason_before_verdict` only when the output puts each reason before its verdict, in the schema's field order or with thinking on.
@@ -57,7 +57,7 @@ Address the user in Korean with the neutral technical written-style rule (`~/.ag
 }
 ```
 
-`prompt` is a path relative to `--root`, or `path::SYMBOL` for a module-level string constant of a Python file. `kind` is `judge` for a prompt whose output is verdicts, `other` for the rest; only a judge needs `field` and `reason_before_verdict`.
+`prompt` is a path relative to `--root`, or `path::SYMBOL` for a module-level string constant of a Python file. A reading note is a condition entry with `"note": true` and no `field`; every `condition` line of a judge still needs one entry that decides a field. `kind` is `judge` only when the output holds one verdict per checked criterion (a pass/fail, yes/no, or score field per question); a call whose conditions together shape one output, such as a selector that returns document numbers, a ranker, an extractor, or a generator, is `other`, since one condition per field cannot apply to it. Only a judge needs `field` and `reason_before_verdict`.
 
 ## Checker
 

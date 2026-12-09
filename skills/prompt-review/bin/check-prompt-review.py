@@ -124,8 +124,8 @@ def check(record, text, evidence):
                       " changed after the review, so review the changed text again")
     kind = record.get("kind")
     if kind not in KINDS:
-        errors.append(f"kind `{kind}` is not one of {sorted(KINDS)}; `judge` for a prompt whose output is verdicts"
-                      " (judge, gate, classifier, grader)")
+        errors.append(f"kind `{kind}` is not one of {sorted(KINDS)}; `judge` when the output holds one verdict per"
+                      " checked criterion, `other` for a selector, ranker, extractor, or generator")
     if len(str(record.get("goal", "")).strip()) < MIN_TEXT:
         errors.append("goal is missing; state in the user's terms what the call must decide or produce and which"
                       " inputs it must pass and fail")
@@ -133,7 +133,7 @@ def check(record, text, evidence):
     lines = text.splitlines()
     roles, line_errors = check_lines(record, lines)
     errors += method_errors + line_errors
-    covered, fields = set(), {}
+    covered, deciding, fields = set(), set(), {}
     for condition in record.get("conditions", []):
         errors += check_condition(condition, lines, roles, methods)
         number, field = condition.get("line"), condition.get("field")
@@ -141,8 +141,12 @@ def check(record, text, evidence):
         if kind != "judge" or roles.get(number) != "condition":
             continue
         where = f"condition {condition.get('id')} (line {number})"
+        if condition.get("note") is True and not field:
+            continue
+        deciding.add(number)
         if not field:
-            errors.append(f"{where}: no output field; a judge's condition fills one verdict field")
+            errors.append(f"{where}: no output field; a judge's condition fills one verdict field, or is marked"
+                          " `note: true` when it only says how its line's question reads the input")
         elif field in fields:
             errors.append(f"{where}: field `{field}` is also decided by condition {fields[field]}; one condition"
                           " per output field, so a field's verdict names the condition that failed")
@@ -150,6 +154,9 @@ def check(record, text, evidence):
             fields[field] = condition.get("id")
     for number in sorted(n for n, role in roles.items() if role in CONDITION_ROLES and n not in covered):
         errors.append(f"line {number} has role `{roles[number]}` but no condition quotes it")
+    if kind == "judge":
+        for number in sorted(n for n, role in roles.items() if role == "condition" and n not in deciding):
+            errors.append(f"line {number} has role `condition` but no condition on it decides an output field")
     if kind == "judge" and record.get("reason_before_verdict") is not True:
         errors.append("the judge's output does not put the reason before each verdict; order the output so the"
                       " model reasons before it produces the verdict (Anthropic, develop-tests)")
